@@ -4,14 +4,14 @@ Ideas and bug reports: open an [issue](https://github.com/SunSinD/Relic-OS/issue
 
 ## Done (v0.5.0)
 
-- Matte-black desktop with the Reaper wallpaper, taskbar and Start menu with search
-- Browser, Files, Paint, Calculator, Calendar, Notes and Settings
-- Settings that stay after a reboot
-- 28 games, including DOOM, Tetris, Scorch, Sudoku and Chess
-- Networking with plain HTTP pages
-- Loading screen and automatic boot to the desktop
-- Mouse works in VMware without capturing it
-- Shell command history and a `help` command
+- [x] Matte black desktop with the Reaper wallpaper, taskbar and Start menu with search
+- [x] Browser, Files, Paint, Calculator, Calendar, Notes and Settings
+- [x] Settings that stay after a reboot
+- [x] 28 games, including DOOM, Tetris, Scorch, Sudoku and Chess
+- [x] Networking with plain HTTP pages
+- [x] Loading screen and automatic boot to the desktop
+- [x] Mouse works in VMware without capturing it
+- [x] Shell command history and a `help` command
 
 ## Next
 
@@ -29,9 +29,12 @@ Ideas and bug reports: open an [issue](https://github.com/SunSinD/Relic-OS/issue
 
 ## Known issues
 
-- The screen is 640x480, so VMs that stretch the window make it look soft
-- A few TempleOS games open their own plain windows (ToTheFront, Tree Checkers)
-- Tasks, Memory and System show plain text reports
-- QEMU without hardware acceleration is slow on the first boot after installing
+The screen is 640x480, so VMs that stretch the window make it look soft.
+
+A few TempleOS games open their own plain windows (ToTheFront, Tree Checkers).
+
+Tasks, Memory and System show plain text reports.
+
+QEMU without hardware acceleration is slow on the first boot after installing.
 
 Every change is in [CHANGELOG.md](../CHANGELOG.md).
