@@ -115,7 +115,7 @@ U8 *RelicHTTPOnce(U8 *url,I64 *size,U8 *redirect)
   return NULL;
 }
 
-U8 *RelicHTTPGet(U8 *url,I64 *size)
+U8 *RelicHTTPGet(U8 *url,I64 *size,U8 *final_url=NULL)
 {
   U8 current[512],redirect[512],base[512],*data;
   I64 i;
@@ -123,7 +123,10 @@ U8 *RelicHTTPGet(U8 *url,I64 *size)
   StrCpy(current,url);
   for (i=0;i<5;i++) {
     data=RelicHTTPOnce(current,size,redirect);
-    if (data) return data;
+    if (data) {
+      if (final_url) StrCpy(final_url,current);
+      return data;
+    }
     if (!redirect[0]) return NULL;
     if (!RelicURLResolve(current,redirect,base,sizeof(base))) {
       StrCpy(relic_net_error,"Redirect address is too long or invalid."); return NULL;

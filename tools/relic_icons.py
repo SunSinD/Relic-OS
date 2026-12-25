@@ -27,7 +27,6 @@ FLUENT = ROOT / "assets/icons/fluent"
 OUT = ROOT / "src/relic/Icons.BIN"
 STYLE = "regular"
 SIZES = (16, 20)
-FLUENT_SIZES = (16, 20, 24)
 # Only the Files list draws at 16; it shows folders and documents.
 SMALL = (100, 101)
 
@@ -136,21 +135,10 @@ def fluent_svg(name, size):
         return path.read_text(encoding="utf-8")
     url = ("https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/"
            f"{urllib.parse.quote(name)}/SVG/ic_fluent_{slug}_{size}_{STYLE}.svg")
-    try:
-        data = urllib.request.urlopen(url, timeout=30).read().decode("utf-8")
-    except Exception:
-        return None
+    data = urllib.request.urlopen(url, timeout=30).read().decode("utf-8")
     FLUENT.mkdir(parents=True, exist_ok=True)
     path.write_text(data, encoding="utf-8")
     return data
-
-
-def source_svg(name, size):
-    for s in sorted(FLUENT_SIZES, key=lambda s: (abs(s - size), -s)):
-        svg = fluent_svg(name, s)
-        if svg:
-            return svg
-    raise SystemExit(f"No Fluent source for {name}")
 
 
 def render(svg, size, dx, dy):
@@ -190,7 +178,7 @@ def build():
             if name in PIXEL:
                 entries.append((icon_id, size, pixel_coverage(PIXEL[name], size)))
             else:
-                entries.append((icon_id, size, coverage(source_svg(name, size), size)))
+                entries.append((icon_id, size, coverage(fluent_svg(name, size), size)))
     blob = bytearray(b"RICN" + struct.pack("<I", len(entries)))
     for icon_id, size, cov in entries:
         blob += struct.pack("<iI", icon_id, size) + cov
@@ -200,14 +188,11 @@ def build():
 
 
 def preview(entries):
-    ramp = [0x00, 0x08, 0x10, 0x18, 0x20, 0x28, 0x38, 0x60, 0x88, 0xBB, 0xDD, 0xEE, 0xFF]
     bg = 0x10
     sheet = Image.new("L", (len(entries) * 26 + 6, 32), bg)
     for c, (icon_id, size, cov) in enumerate(entries):
         for i, a in enumerate(cov):
-            lum = bg + (0xFF - bg) * a // 15
-            lum = min(ramp, key=lambda v: abs(v - lum))
-            sheet.putpixel((6 + c * 26 + i % size, 6 + i // size), lum)
+            sheet.putpixel((6 + c * 26 + i % size, 6 + i // size), 0xFF if a else bg)
     out = ROOT / "build/iconwork/preview.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.resize((sheet.width * 5, sheet.height * 5), Image.Resampling.NEAREST).save(out)

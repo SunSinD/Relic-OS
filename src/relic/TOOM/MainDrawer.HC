@@ -21,13 +21,6 @@ CTask *doom_task=Fs;
 while (FramePtr("RELIC_DOOM_SCRN")) FramePtrDel("RELIC_DOOM_SCRN");
 FramePtrAdd("RELIC_DOOM_SCRN", doom_scrn);
 
-// draw_it in the SAME ExeFile heap as doom_scrn: Refresh blits each frame.
-U0 TOOMDrawIt(CTask *task, CDC *dc)
-{
-  if (doom_scrn)
-    GrBlot(dc, 0, 0, doom_scrn);
-}
-
 U0 TOOMChromeOff()
 {
   WinBorder(OFF);
@@ -3553,6 +3546,8 @@ U0 AnimateTask(I64)
 U0 TOOMStopTasks()
 {
   gameExit=TRUE;
+  DeathWait(&cur_snd_task);
+  Kill(toom_animate_task);
   Snd;
   cur_snd_task=NULL;
   music_task=NULL;
@@ -3800,10 +3795,9 @@ ent:;
     DCDel(old),DCDel(new);
     Unpause;
   }
-//Reset the animation task for newly loaded player without killing tasks.
+//Reset the animation task for newly loaded player.
   TOOMStopTasks;
   gameExit=FALSE;
-  toom_faces_task=NULL;
   toom_animate_task=Spawn(&AnimateTask,NULL,"Animate",,Fs);
   Fs->animate_task=toom_animate_task;
 //Return to parent instance  of PlayLevel(if recursivly called)
@@ -4023,6 +4017,7 @@ play_again:
 	    screen_melt=TRUE;
 	    transition=FALSE;
 	    next_lvl=LoadWadLevel(l->map_name,l->skill);
+	    TOOMStopTasks;
 	    FreeLevel(l);
 	    l=next_lvl;
 	    PlayLevel(TRUE);
@@ -4035,17 +4030,10 @@ play_again:
 #endif
       mr=MainMenu;
       toom_ms_last_x=ms_hard.pos.x; //menu cursor moves must not turn the view
-      if(gameExit) {
 //Quit Game from the Esc menu: leave the level cleanly.  SinglePlayer.HC
 //sees gameExit, stops the helper tasks and returns to the Relic games menu.
-        paused=FALSE;
-        active_menu=NULL;
-        in_level=FALSE;
-        Snd;
-        TOOMFrameEnd;
-        FlushMsgs;
-        return;
-      }
+      if(gameExit)
+        break;
       if(!mr) {
         Unpause;
       }
@@ -4070,7 +4058,8 @@ end_control:;
   }
 ret:
   TOOMFrameEnd;
-  Snd;
+  TOOMStopTasks;
+  gameExit=FALSE;
   if(!IsNetworkGameClient) {
     p->weapon_state=0;
     if(l->ended) Intermission(l,l->map_name[1]-'1',l->map_name[3]-'1');
@@ -4078,6 +4067,7 @@ ret:
 //Dont free the player,we will transfer him across the levels mofo
     transition=TRUE;
     QueRem(p);
+    p->stare_at=NULL;
 //
     next_lvl=NextLevel(l->map_name,l->ended_special);
     if(!next_lvl) {

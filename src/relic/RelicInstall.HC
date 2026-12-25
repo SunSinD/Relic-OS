@@ -7,11 +7,9 @@
 // continues straight into the live desktop.  On an installed system the
 // prompt never appears.
 //
-// The actual copy/boot-loader work is delegated to the stock TempleOS
-// installer (::/Misc/OSInstall.HC) which already handles the VMware /
-// QEMU / VirtualBox auto-partition path and the "Reboot Now" question.
-
-Bool relic_install_declined = FALSE;
+// The actual copy/boot-loader work is delegated to RelicOSInstall.HC,
+// which handles the VMware / QEMU / VirtualBox auto-partition path and the
+// "Reboot Now" question.
 
 Bool RelicBootedFromDVD()
 {
@@ -36,13 +34,7 @@ Bool RelicHasHardDrive()
 // TRUE when the live-CD install offer should be shown this boot.
 Bool RelicInstallPromptNeeded()
 {
-  if (relic_install_declined)
-    return FALSE;
-  if (!RelicBootedFromDVD)
-    return FALSE;
-  if (!FileFind("::/Misc/OSInstall.HC") && !FileFind("::/Misc/OSInstall.HC.Z"))
-    return FALSE;
-  return TRUE;
+  return RelicBootedFromDVD;
 }
 
 U0 RelicInstallScreen()
@@ -68,7 +60,7 @@ U0 RelicInstallBanner()
 {
   "\n\n";
   "$FG,CYAN$  =========================================$FG$\n";
-  "$FG,CYAN$   RelicOS V0.5.0 Setup$FG$\n";
+  "$FG,CYAN$   RelicOS V0.5.1 Setup$FG$\n";
   "$FG,CYAN$  =========================================$FG$\n\n";
   "$FG,LTGRAY$  You are running RelicOS from the live CD image.$FG$\n\n";
   if (RelicHasHardDrive)
@@ -84,7 +76,7 @@ U0 RelicInstallBanner()
   "$FG,LTGRAY$  Choice: $FG$";
 }
 
-// Hand over to the stock installer.  Returns when it finishes or is
+// Hand over to RelicOSInstall.HC.  Returns when it finishes or is
 // cancelled; if the user accepted "Reboot Now" the machine restarts inside.
 U0 RelicInstallRun()
 {
@@ -162,7 +154,6 @@ U0 RelicInstallPrompt()
       RelicInstallRun;
     } else if (ch == 'c' || ch == 'C' || ch == CH_ESC || ch == CH_SHIFT_ESC) {
       done = TRUE;
-      relic_install_declined = TRUE;
     }
   }
   DocClear;

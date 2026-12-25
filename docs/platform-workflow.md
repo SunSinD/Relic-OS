@@ -1,11 +1,10 @@
 # Platform development disk
 
-Run commands from `D:\Files\Files\Others\T3Code\RelicOS\Relic-OS`.
+Run commands from the repository root.
 The existing working disk is `build/platform/RelicOS.raw`. Keep the baseline
 VMware disk separate. These commands do not create an ISO.
 
 Needs Windows, Python 3, QEMU and mtools (the tool can use mtools in WSL Ubuntu).
-The tested QEMU path is `C:/Users/SunSD/scoop/apps/qemu/current/`.
 
 ## Existing disk
 

@@ -1,6 +1,4 @@
-I64 relic_splash_step=0;
 U8 relic_splash_text[64]="Starting RelicOS";
-Bool relic_splash_active=TRUE;
 
 U0 RelicSplashDraw(CTask *task,CDC *dc)
 {

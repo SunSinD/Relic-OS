@@ -38,14 +38,14 @@ install itself to a disk.
 
 ## Try it
 
-1. Download `RelicOS-v0.5.0.iso` from the [latest release](https://github.com/SunSinD/Relic-OS/releases/latest).
+1. Download `RelicOS-v0.5.1.iso` from the [latest release](https://github.com/SunSinD/Relic-OS/releases/latest).
 2. Make a VM with **Other 64-bit** as the OS type, **BIOS** firmware (not UEFI), 2 GB RAM and an **IDE** disk if you want to install.
 3. Boot the ISO. Press **C** to try it live, or **I** to install.
 
 QEMU:
 
 ```sh
-qemu-system-x86_64 -m 2G -smp 2 -cdrom RelicOS-v0.5.0.iso -boot d
+qemu-system-x86_64 -m 2G -smp 2 -cdrom RelicOS-v0.5.1.iso -boot d
 ```
 
 Tested in VMware Workstation and QEMU. Real hardware needs a BIOS (legacy)

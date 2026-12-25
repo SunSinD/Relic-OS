@@ -11,9 +11,6 @@ WinBorder(OFF);
 WinMax;
 winmgr.show_menu=FALSE;
 AutoComplete(OFF);
-// WIF_FOCUS_TASK_MENU stays SET: clearing it makes the WinMgr draw the
-// DolDoc pull-down ("File Edit Insert...") on row 0 during the game.
-Fs->win_inhibit = WIG_TASK_DFT - WIF_SELF_FOCUS - WIF_SELF_BORDER;
 MsSet(GR_WIDTH/2,GR_HEIGHT/2);
 gameExit=FALSE;
 FlushMsgs;
@@ -21,7 +18,7 @@ U64 r;
 CDC *title=GetGrLump("TITLEPIC");
 TOOMChromeOff;
 // Relic OS: RelicDoomBegin sets draw_it=&DrawDesktop (desktop heap).
-// Do not assign TOOMDrawIt here: ExeFile heap draw_it can fail over DolDoc.
+// Do not set draw_it here: ExeFile heap draw_it can fail over DolDoc.
 DocClear;
 while(TRUE) {
   winmgr.show_menu=FALSE;
@@ -43,7 +40,6 @@ while(TRUE) {
      break;
   }
 }
-gameExit=TRUE;
 active_menu=NULL;
 paused=FALSE;
 in_level=FALSE;

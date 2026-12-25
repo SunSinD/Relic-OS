@@ -9,7 +9,6 @@ extent (transfer-flat.vmdk) without Windows ever mounting the volume.
 from __future__ import annotations
 
 import argparse
-import os
 import struct
 import sys
 import time
@@ -123,17 +122,13 @@ class Fat32Image:
         self.next_cluster = 3
         self.fh = None
 
-    def _open(self, create: bool):
-        if create:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.fh = open(self.path, "wb+")
-            chunk = b"\x00" * (1024 * 1024)
-            for _ in range(self.size_mb):
-                self.fh.write(chunk)
-            self.fh.flush()
-        else:
-            self.fh = open(self.path, "rb+")
-            self.size_mb = os.path.getsize(self.path) // (1024 * 1024)
+    def _open(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.fh = open(self.path, "wb+")
+        chunk = b"\x00" * (1024 * 1024)
+        for _ in range(self.size_mb):
+            self.fh.write(chunk)
+        self.fh.flush()
 
     def close(self):
         if self.fh:
@@ -143,10 +138,6 @@ class Fat32Image:
     def _write_lba(self, lba: int, data: bytes):
         self.fh.seek(lba * SECTOR)
         self.fh.write(data)
-
-    def _read_lba(self, lba: int, count: int = 1) -> bytes:
-        self.fh.seek(lba * SECTOR)
-        return self.fh.read(count * SECTOR)
 
     def _clus_to_lba(self, clus: int) -> int:
         return self.data_lba + (clus - 2) * self.spc
@@ -174,7 +165,6 @@ class Fat32Image:
         # MBR
         mbr = bytearray(SECTOR)
         # bootable partition, type FAT32 LBA
-        start_chs = (0, 32, 33)  # ignored; LBA is what matters
         mbr[446] = 0x80
         mbr[447:450] = b"\x00\x20\x21"
         mbr[450] = 0x0C
@@ -314,13 +304,13 @@ class Fat32Image:
             blob = self._dir_entries(items)
             self._write_dir(dir_clus, blob, is_root, parent_clus)
             for child, clus in children:
-                walk(child, clus, dir_clus, False)
+                walk(child, clus, 0 if is_root else dir_clus, False)
 
         walk(src_dir, ROOT_CLUSTER, 0, True)
 
     def create_and_fill(self, src_dir: Path, extra: dict[str, bytes] | None = None):
         print(f"Creating {self.size_mb} MB FAT32 image at {self.path}")
-        self._open(True)
+        self._open()
         try:
             self._format()
             self.add_tree(src_dir, extra)
@@ -453,12 +443,10 @@ def extract_prefix(image: Path, dest: Path, prefix: str = "ISO."):
     dest.mkdir(parents=True, exist_ok=True)
     found = []
     for name, blob in _parse_existing(image, prefix):
-        base = name.split("/")[-1]
-        if base.upper().startswith(prefix.upper()):
-            out = dest / base
-            out.write_bytes(blob)
-            found.append(out)
-            print(f"  extracted {name} ({len(blob)} bytes)")
+        out = dest / name.split("/")[-1]
+        out.write_bytes(blob)
+        found.append(out)
+        print(f"  extracted {name} ({len(blob)} bytes)")
     return found
 
 

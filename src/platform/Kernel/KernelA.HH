@@ -1630,7 +1630,7 @@ class CWinMgrTimingGlobals
 };
 
 #define WINMGR_FPS		(60000.0 / 1001)
-#define WINMGR_PERIOD 	(1.0 / 60.0)
+#define WINMGR_PERIOD 	(1.0 / 75.0)
 
 public class CWinMgrGlobals
 {

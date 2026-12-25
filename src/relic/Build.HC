@@ -46,12 +46,6 @@ U8 *RelicFileRead(U8 *filename, I64 *size_out=NULL) {
   return FileRead(buf, size_out);
 }
 
-U0 RelicFileWrite(U8 *filename, U8 *data, I64 size) {
-  U8 buf[256];
-  StrPrint(buf, "%c:/%s", relic_src_drv, filename);
-  FileWrite(buf, data, size);
-}
-
 // StrFirstOcc is a character-set search (like strpbrk), NOT a substring
 // search.  We need a real substring finder for patching source files.
 U8 *RelicStrStr(U8 *haystack, I64 hay_len, U8 *needle) {
@@ -164,7 +158,7 @@ U0 ReplaceBranding(U8 *filename) {
   if (buf) {
     I64 i;
     for (i = 0; i < size - 14; i++) {
-      if (!MemCmp(buf + i, "TempleOS V5.03", 14)) MemCpy(buf + i, "RelicOS V0.5.0", 14);
+      if (!MemCmp(buf + i, "TempleOS V5.03", 14)) MemCpy(buf + i, "RelicOS V0.5.1", 14);
     }
     for (i = 0; i < size - 8; i++) {
       // Keep "AboutTempleOS": it names a real file (::/Doc/AboutTempleOS.DD.Z,
@@ -312,9 +306,6 @@ U0 ReplaceBrandingRecursive(U8 *filespec) {
 U0 PatchDarkKernel(U8 *filename) {
   // TaskInit default: every new task starts light-grey-on-black.
   RelicFileReplaceOnce(filename, "WHITE<<4+BLUE", "BLACK<<4+LTGRAY");
-  // Older/alternate spellings kept for safety.
-  RelicFileReplaceOnce(filename, "WHITE<<4|BLUE", "BLACK<<4|LTGRAY");
-  RelicFileReplaceOnce(filename, "WHITE<<4|LTGRAY", "BLACK<<4|LTGRAY");
 }
 
 U0 PatchKernelBanner(U8 *filename) {
@@ -322,40 +313,25 @@ U0 PatchKernelBanner(U8 *filename) {
   // same so the Print() call stays valid.
   RelicFileReplaceOnce(filename,
         "\"TempleOS V%5.3f\\t%D %T\\n\\n\",",
-        "\"RelicOS V0.5.0 (core %5.3f)\\t%D %T\\n\\n\",");
+        "\"RelicOS V0.5.1 (core %5.3f)\\t%D %T\\n\\n\",");
 }
 
-U0 RestoreADefine()
+U0 RelicRestore(U8 *src, U8 *dst)
 {
   I64 size;
   U8 *buf = NULL;
 
-  if (!RelicFileFind("ADefineClean.HC"))
+  if (!RelicFileFind(src))
     return;
 
-  buf = RelicFileRead("ADefineClean.HC", &size);
+  buf = RelicFileRead(src, &size);
   if (buf) {
-    FileWrite("::/Adam/ADefine.HC.Z", buf, size);
+    FileWrite(dst, buf, size);
     Free(buf);
   }
 }
-RestoreADefine;
-
-U0 RestoreWallPaper()
-{
-  I64 size;
-  U8 *buf = NULL;
-
-  if (!RelicFileFind("WallPaperClean.HC"))
-    return;
-
-  buf = RelicFileRead("WallPaperClean.HC", &size);
-  if (buf) {
-    FileWrite("::/Adam/WallPaper.HC.Z", buf, size);
-    Free(buf);
-  }
-}
-RestoreWallPaper;
+RelicRestore("ADefineClean.HC", "::/Adam/ADefine.HC.Z");
+RelicRestore("WallPaperClean.HC", "::/Adam/WallPaper.HC.Z");
 
 // The boot script lives in src/relic/HomeSys.HC (also synced by the dev
 // loop).  It is installed as ~/HomeSys.HC.Z here and in the ISO staging tree.
@@ -400,7 +376,7 @@ U0 RelicBrandBootLoader()
   U8 *p = BDVD_START;
   I64 n = BDVD_END - BDVD_START, i;
   for (i = 0; i + 14 <= n; i++) {
-    if (!MemCmp(p + i, "TempleOS V5.03", 14)) MemCpy(p + i, "RelicOS V0.5.0", 14);
+    if (!MemCmp(p + i, "TempleOS V5.03", 14)) MemCpy(p + i, "RelicOS V0.5.1", 14);
   }
   for (i = 0; i + 8 <= n; i++) {
     if (!MemCmp(p + i, "TempleOS", 8)) MemCpy(p + i, "RelicOS ", 8);
@@ -414,9 +390,6 @@ U0 RelicBrandBootLoader()
 Bool RelicBuildDVDKernel()
 {
   PatchDarkKernel("::/Kernel/KTask.HC.Z");
-  PatchDarkKernel("::/Kernel/KernelA.HH.Z");
-  PatchDarkKernel("::/Kernel/KStart64.HC.Z");
-  PatchDarkKernel("::/Kernel/KMain.HC.Z");
   PatchKernelBanner("::/Kernel/KMain.HC.Z");
 
   "  Compiling live-CD kernel (takes a moment)...\n";

@@ -19,12 +19,6 @@ static U8 *doom_palette_dithered=NULL;
 #define DOOM_SAT_BOOST 1.8
 #define DOOM_BRIGHT_BOOST 1.15
 
-F64 DoomClamp255(F64 v) {
-  if(v<0.) return 0.;
-  if(v>255.) return 255.;
-  return v;
-}
-
 U8 *DitherPalette(CRGB *data) {
   U8 *ret=MAlloc(16*16);
   CBGR48 palette48[16];
@@ -44,9 +38,9 @@ U8 *DitherPalette(CRGB *data) {
       g=ToF64(data[i].g);
       b=ToF64(data[i].b);
       l=(r+g+b)/3.;
-      r=DoomClamp255((l+(r-l)*DOOM_SAT_BOOST)*DOOM_BRIGHT_BOOST);
-      g=DoomClamp255((l+(g-l)*DOOM_SAT_BOOST)*DOOM_BRIGHT_BOOST);
-      b=DoomClamp255((l+(b-l)*DOOM_SAT_BOOST)*DOOM_BRIGHT_BOOST);
+      r=Clamp((l+(r-l)*DOOM_SAT_BOOST)*DOOM_BRIGHT_BOOST,0.,255.);
+      g=Clamp((l+(g-l)*DOOM_SAT_BOOST)*DOOM_BRIGHT_BOOST,0.,255.);
+      b=Clamp((l+(b-l)*DOOM_SAT_BOOST)*DOOM_BRIGHT_BOOST,0.,255.);
       best_color=0;
       best_dist=1e100;
 //0xFF (WHITE|WHITE) is skipped: it is the TRANSPARENT code

@@ -8,14 +8,14 @@
       RelicOS.vmx            VNC on 127.0.0.1:5901 so tools\vnc.py can drive it
       RelicOS-HD.vmdk        installed RelicOS        (IDE 1:1, boots from here)
       transfer.vmdk + -flat  FAT32 copy of src\relic  (IDE 0:0, written by prepare)
-      CD                     build\RelicOS-v0.5.0.iso (IDE 1:0)
+      CD                     build\RelicOS-v0.5.1.iso (IDE 1:0)
 
   dev      stop VM -> write src\relic to the transfer disk -> boot.  The guest
            HomeSys.HC sees RelicDev.TXT on that disk and copies the sources
            onto the installed system before the desktop starts.
   iso      same, but the marker says "build": RelicBoot.HC runs Build.HC
            before the desktop, the host waits for the ISO chunks, powers
-           off and assembles build\RelicOS-v0.5.0.iso (a few minutes).
+           off and assembles build\RelicOS-v0.5.1.iso (a few minutes).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\relic.ps1 dev
@@ -29,7 +29,7 @@ param(
     [string]$Command = 'dev',
 
     [string]$Iso,
-    [string]$Version = '0.5.0',
+    [string]$Version = '0.5.1',
     [int]$TransferMB = 512,
     [switch]$Network,
     [switch]$LegacyBoot,
@@ -96,7 +96,7 @@ function Write-Vmx {
     param([switch]$InstallMode)
     if (-not $Iso) { $script:Iso = $IsoOut }
     $isoLine = ''
-    if (Test-Path $Iso) { $isoLine = ($Iso -replace '\\', '/') }
+    if (Test-Path -LiteralPath $Iso) { $isoLine = ((Resolve-Path -LiteralPath $Iso).ProviderPath -replace '\\', '/') }
     $text = @"
 .encoding = "windows-1252"
 config.version = "8"
@@ -221,25 +221,32 @@ function Extract {
     if ($LASTEXITCODE -ne 0) { throw 'No ISO chunks on the transfer disk. Did Build.HC finish?' }
     $sizeFile = Join-Path $tmp 'ISO.SIZE'
     if (-not (Test-Path $sizeFile)) { throw 'No ISO.SIZE on the transfer disk: the guest build did not finish.' }
+    $sizeText = [IO.File]::ReadAllText($sizeFile).Trim()
+    if ($sizeText -notmatch '^\d+$') { throw "The guest build failed ($sizeText). Run tools\relic.ps1 start and read the VM screen." }
+    $expected = [int64]$sizeText
     # Sort by chunk NUMBER (ISO.P100 must come after ISO.P99, not after ISO.P10).
     $chunks = @(Get-ChildItem $tmp | Where-Object { $_.Name -match '^ISO\.P(\d+)$' } |
         Sort-Object { [int]($_.Name -replace '^ISO\.P', '') })
     for ($i = 0; $i -lt $chunks.Count; $i++) {
         if ([int]($chunks[$i].Name -replace '^ISO\.P', '') -ne $i) { throw "ISO chunk $i is missing." }
     }
-    if (Test-Path $IsoOut) { Remove-Item $IsoOut -Force }
-    $fs = [IO.File]::Open($IsoOut, [IO.FileMode]::CreateNew)
+    $isoTmp = "$IsoOut.tmp"
     try {
-        foreach ($c in $chunks) {
-            $b = [IO.File]::ReadAllBytes($c.FullName)
-            $fs.Write($b, 0, $b.Length)
-        }
-    } finally { $fs.Close() }
-    $sizeText = (Get-Content $sizeFile -Raw).Trim()
-    if ($sizeText -notmatch '^\d+$') { throw "The guest build failed ($sizeText). Run tools\relic.ps1 start and read the VM screen." }
-    $expected = [int64]$sizeText
-    $actual = (Get-Item $IsoOut).Length
-    if ($expected -ne $actual) { throw "ISO size mismatch: expected $expected, got $actual." }
+        $fs = [IO.File]::Open($isoTmp, [IO.FileMode]::Create)
+        try {
+            foreach ($c in $chunks) {
+                $b = [IO.File]::ReadAllBytes($c.FullName)
+                $fs.Write($b, 0, $b.Length)
+            }
+        } finally { $fs.Close() }
+        $actual = (Get-Item -LiteralPath $isoTmp).Length
+        if ($expected -ne $actual) { throw "ISO size mismatch: expected $expected, got $actual." }
+        if (Test-Path -LiteralPath $IsoOut) { [IO.File]::Replace($isoTmp, $IsoOut, [NullString]::Value) }
+        else { Move-Item -LiteralPath $isoTmp -Destination $IsoOut }
+    } catch {
+        if (Test-Path -LiteralPath $isoTmp) { Remove-Item -LiteralPath $isoTmp -Force -ErrorAction SilentlyContinue }
+        throw
+    }
     Remove-Item $tmp -Recurse -Force
     Ok "ISO ready: $IsoOut ($([math]::Round($actual / 1MB, 1)) MB)"
 }

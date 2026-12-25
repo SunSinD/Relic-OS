@@ -313,7 +313,7 @@ U0 YPFileOpen()
 		YPStatus("Loaded %s", f);
 	}
 	else
-		YPStatus("Not a .YPT file");
+		YPStatus("Not a .YPT file or too large");
 	Free(f);
 }
 
@@ -330,7 +330,7 @@ U0 YPFileImport(Bool as_layer)
 		YPStatus("Imported %s", f);
 	}
 	else
-		YPStatus("Cannot decode %s", f);
+		YPStatus("Cannot decode or too large: %s", f);
 	Free(f);
 }
 
@@ -343,7 +343,7 @@ U0 YPFileOpenGR32()
 	if (YPImportGR32(f))
 		YPStatus("Loaded %s", f);
 	else
-		YPStatus("Cannot read %s", f);
+		YPStatus("Cannot read or too large: %s", f);
 	Free(f);
 }
 
@@ -392,6 +392,12 @@ U0 YPImageResize()
 	if (w < 1 || h < 1)
 		return;
 
+	if (!YPDocFits(ClampI64(w, 1, YP_MAX_DIM), ClampI64(h, 1, YP_MAX_DIM),
+				   yp.layer_n))
+	{
+		YPStatus("Drawing exceeds memory limit");
+		return;
+	}
 	YPUndoPushDoc("Resize");
 	YPDocResize(w, h);
 	YPViewFit;
@@ -538,6 +544,11 @@ U0 YPMenuCmd(I64 cmd)
 			break;
 
 		case YPM_LAYER_NEW:
+			if (!YPDocFits(yp.doc_w, yp.doc_h, yp.layer_n + 1))
+			{
+				YPStatus("Layer or memory limit reached");
+				break;
+			}
 			YPUndoPushDoc("New layer");
 			i = YPLayerAdd("Layer", yp.cur);
 			if (i >= 0)
@@ -551,6 +562,11 @@ U0 YPMenuCmd(I64 cmd)
 			break;
 
 		case YPM_LAYER_DUP:
+			if (!YPDocFits(yp.doc_w, yp.doc_h, yp.layer_n + 1))
+			{
+				YPStatus("Layer or memory limit reached");
+				break;
+			}
 			YPUndoPushDoc("Duplicate");
 			i = YPLayerDup(yp.cur);
 			if (i >= 0)

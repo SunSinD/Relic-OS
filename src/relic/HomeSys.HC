@@ -133,13 +133,7 @@ U0 UserStartUp()
   WinZBufUpdate;
 }
 
-U0 SrvStartUp()
-{
-  DocTermNew;
-  LBts(&Fs->display_flags, DISPLAYf_SHOW);
-  WinToTop;
-  WinZBufUpdate;
-}
+U0 SrvStartUp() { UserStartUp; }
 
 Bool relic_startup_ok = FALSE; // RelicStartUp.HC sets it on its last line
 

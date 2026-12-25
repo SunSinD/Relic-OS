@@ -128,13 +128,27 @@ Bool vmw_ms_abs = FALSE;
 
 U0 VMWMsInit()
 {
+    U8 *saved;
     if (!VMWCheck) {
         return;
     }
+    if (!vmw_ms_stock_irq) {
+        saved = FramePtr("VMW_MS_STOCK_IRQ", adam_task);
+        if (saved)
+            vmw_ms_stock_irq = saved;
+        else {
+            vmw_ms_stock_irq = IntEntryGet(0x2C);
+            FramePtrAdd("VMW_MS_STOCK_IRQ", vmw_ms_stock_irq, adam_task);
+        }
+    }
+    if (vmw_ms_abs)
+        return;
     RelicBootLog("VMware absolute pointer enabled");
-    vmw_ms_stock_irq = IntEntryGet(0x2C);
+    PUSHFD
+    CLI
     VMWMsAbsEnable;
     IntEntrySet(0x2C,&IRQMsVM);
+    POPFD
     ms_hard.installed = TRUE;
     ms_hard.irqs_working = TRUE;
     vmw_ms_abs = TRUE;

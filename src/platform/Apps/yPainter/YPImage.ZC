@@ -2,6 +2,16 @@
 //bitwise and arithmetic terms are parenthesized against C habits.
 
 #define YP_UNDO_BUDGET	64 * 1024 * 1024
+#define YP_DOC_MEM_MAX	(512 * 1024 * 1024)
+
+Bool YPDocFits(I64 w, I64 h, I64 layers)
+{//Layers plus the six scratch buffers must stay within the load/edit cap.
+	if (w < 1 || w > YP_MAX_DIM || h < 1 || h > YP_MAX_DIM ||
+		layers < 1 || layers > YP_MAX_LAYERS)
+		return FALSE;
+
+	return w * h * (layers * sizeof(U32) + 18) <= YP_DOC_MEM_MAX;
+}
 
 U0 YPSetName(U8 *dst, U8 *src)
 {
@@ -275,7 +285,8 @@ I64 YPLayerAdd(U8 *name, I64 at=-1)
 {//Returns the new index, or -1 when full.
 	I64 i;
 
-	if (yp.layer_n >= YP_MAX_LAYERS)
+	if (yp.layer_n >= YP_MAX_LAYERS ||
+		!YPDocFits(yp.doc_w, yp.doc_h, yp.layer_n + 1))
 		return -1;
 	if (at < 0 || at >= yp.layer_n)
 		at = yp.layer_n - 1;
@@ -622,14 +633,10 @@ Bool YPDocDeserialize(U8 *buf, I64 size)
     Bool ok = TRUE;
     if (!buf || size < sizeof(CYPFileHdr) || h->magic != YPT_MAGIC || h->version != YPT_VERSION)
         return FALSE;
-    if (h->w < 1 || h->w > YP_MAX_DIM || h->h < 1 || h->h > YP_MAX_DIM ||
-        h->layer_n < 1 || h->layer_n > YP_MAX_LAYERS)
+    if (!YPDocFits(h->w, h->h, h->layer_n))
         return FALSE;
     n = h->w * h->h;
     count = h->layer_n;
-    //Layers plus the six scratch buffers, bounded before any allocation.
-    if (n * (count * sizeof(U32) + 18) > 256 * 1024 * 1024)
-        return FALSE;
     layers = CAlloc(count * sizeof(CYPLayer));
     used = sizeof(CYPFileHdr);
     for (i = 0; i < count; i++)

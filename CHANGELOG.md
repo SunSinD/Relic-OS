@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.1] - 2026-12-25
+
+### Fixed
+- DOOM: background tasks stop when a level ends, restarts or loads, so sound no
+  longer stays off and nothing keeps running on old level data. `doom2.wad` is set up.
+- Shell: `$` shows correctly, and recalling or erasing a line clears it fully.
+- Browser: script text no longer shows on pages, links and history follow
+  redirects, and a failed page shows the reason.
+- Calendar: PgUp and PgDn keep the right month across a year end.
+- Calculator: chained results keep their full precision.
+- Paint: thick strokes are complete and reach the right and bottom edges.
+- The boot log reports a failed network load.
+- `tools/relic.ps1 iso` keeps the previous ISO when a build fails.
+- Experimental platform build: yPainter reopens larger drawings.
+
+### Changed
+- Removed dead and duplicate code.
+
+---
+
 ## [0.5.0] - 2026-10-31
 
 ### Added

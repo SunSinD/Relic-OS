@@ -311,13 +311,7 @@ U0 DEViewDrawIt(CTask *task, CDC *dc)
 	GrPrint(dc, 8, 8, "%s", de_view.status);
 	for (i=0; i<7; i++)
 	{
-	 hint="Previous";
-	 if (i==1) hint="Next";
-	 if (i==2) hint="Gallery";
-	 if (i==3) hint="Fit / 1:1";
-	 if (i==4) hint="Open";
-	 if (i==5) hint="Fullscreen";
-	 if (i==6) hint="Wallpaper";
+	 hint=ListSub(i,"Previous\0Next\0Gallery\0Fit / 1:1\0Open\0Fullscreen\0Wallpaper\0");
 	 dc->color=de_theme.win_bg;
 	 GrRect(dc,8+i*88,26,82,20);
 	 dc->color=de_theme.panel_edge;

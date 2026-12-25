@@ -4,11 +4,9 @@
 // toolbars, the app frame, monochrome glyphs and modal dialogs.
 // Compiled after RelicSettings.HC and before RelicDesktop.HC.
 
-U8 relic_top_line[STR_LEN];
 U8 relic_status_date[16],relic_status_fps[24],relic_status_clock[16];
 // DOOM frames per second, measured by the desktop presenter; -1 = not running.
 I64 relic_doom_fps = -1;
-Bool relic_status_show_keys = FALSE;
 // One line of feedback shown in the footer of every app frame.
 U8 relic_app_notice[160] = "";
 
@@ -30,8 +28,6 @@ U0 RelicStatusFormat()
     else
       StrPrint(relic_status_fps,"%d FPS",ToI64(winmgr.fps+0.5));
   }
-  StrPrint(relic_top_line,"%s  %s  %s",relic_status_date,relic_status_fps,
-        relic_status_clock);
 }
 
 // Text layer: installed as gr.fp_wall_paper, so the WinMgr calls this for
@@ -41,7 +37,7 @@ U0 RelicStatusFormat()
 // Right-aligned date, FPS and clock, separated by three columns.
 U0 RelicStatusWallPaper(CTask *_task)
 {
-  U8 *st,blank[256];
+  U8 blank[256];
   I64 cols=GR_WIDTH/FONT_WIDTH,x_date,x_fps,x_clock;
 
   if (!_task)
@@ -64,12 +60,6 @@ U0 RelicStatusWallPaper(CTask *_task)
   TextPrint(_task,x_clock,0,BLACK << 4 | LTGRAY,"%s",relic_status_clock);
   if (scrncast.record)
     TextPrint(_task,x_clock-5,0,BLACK << 4 | WHITE,"REC");
-
-  if (relic_status_show_keys) {
-    st = ScanCode2KeyName(kbd.last_down_scan_code);
-    TextPrint(_task,(cols-18)/2,0,BLACK << 4 | LTGRAY,"%18ts",st);
-    Free(st);
-  }
 }
 
 // RelicStatusWallPaper lives in the heap of the task compiling this file.
@@ -203,7 +193,9 @@ U0 RelicUITextC(CDC *dc,I64 x,I64 y,I64 w,U8 *s)
 }
 
 // Word wrap at spaces; honours '\n'.  dc=NULL only counts lines.
-I64 RelicUIWrap(CDC *dc,I64 x,I64 y,I64 cols,I64 lh,U8 *text)
+// Draws only lines first..first+rows-1.
+I64 RelicUIWrap(CDC *dc,I64 x,I64 y,I64 cols,I64 lh,U8 *text,I64 first=0,
+      I64 rows=I64_MAX)
 {
   U8 line[256];
   I64 i=0,j,brk,n,lines=0;
@@ -220,7 +212,8 @@ I64 RelicUIWrap(CDC *dc,I64 x,I64 y,I64 cols,I64 lh,U8 *text)
     n=j-i;
     MemCpy(line,text+i,n);
     line[n]=0;
-    if (dc) GrPrint(dc,x,y+lines*lh,"%s",line);
+    if (dc && lines>=first && lines-first<rows)
+      GrPrint(dc,x,y+(lines-first)*lh,"%s",line);
     lines++;
     i=j;
     if (text[i]==' ' || text[i]=='\n') i++;
@@ -783,11 +776,6 @@ Bool RelicAskEx(U8 *title,U8 *msg,U8 *out,I64 cap,U8 *dft=NULL)
   if (RelicDialogRun(0,1)) return FALSE;
   RelicStrCopy(out,relic_dlg_text,cap);
   return TRUE;
-}
-
-Bool RelicAsk(U8 *label,U8 *out,I64 cap,U8 *dft=NULL)
-{
-  return RelicAskEx(label,NULL,out,cap,dft);
 }
 
 // Yes / No.  Enter and Esc both answer No; Y answers Yes.

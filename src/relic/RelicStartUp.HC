@@ -47,9 +47,13 @@ U0 RelicNetworkStart()
     if (PCIReadU32(b,d,0,0)==0x20001022) found=TRUE;
   if (found && FileFind("::/Home/RelicOS/Net/Load.HC")) {
     try {
+      relic_network_ready=FALSE;
       ExeFile("::/Home/RelicOS/Net/Load.HC");
       relic_network_ready=HashFind("RelicHTTPGet",Fs->hash_table,HTT_FUN)!=NULL;
-      RelicBootLog("Network: PCNet service loaded");
+      if (relic_network_ready)
+        RelicBootLog("Network: PCNet service loaded");
+      else
+        RelicBootLog("Network: load failed, offline desktop");
     } catch {
       Fs->catch_except=TRUE;
       RelicBootLog("Network: load failed, offline desktop");

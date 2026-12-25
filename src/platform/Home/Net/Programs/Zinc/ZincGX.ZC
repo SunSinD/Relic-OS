@@ -116,6 +116,7 @@ class CGxTab
 	CJsInterp *js; // zinc_js while parked (timers freeze)
 	CHttpUrl base;
 	Bool	 base_ok;
+	Bool	 page_https;
 	U8		*css; // ZCssStateSave blob (rules + custom properties)
 	CDC		*iv_dc;
 	Bool	 iv_one2one;
@@ -154,7 +155,7 @@ class CGxGlobals
 	I64		 list_typ[8], list_ctr[8], list_sp;	//0 = ul, 1 = ol.
 	U8		 url[256];
 	I64		 url_len, url_caret;
-	Bool	 url_focus, url_selall, quit, fetch, relayout;
+	Bool	 url_focus, url_selall, quit, fetch, relayout, page_https;
 	// field_op is the GXO_WIDGET being edited; field_buf mirrors its DOM node->value
 	CGxOp	*field_op;
 	U8		 field_buf[512];
@@ -2962,8 +2963,9 @@ U0 GxDrawIt(CTask *task, CDC *dc)
 	I64	 i, oy, view_top = GX_CHROME_H, mx, my, wr, zpass;
 	I64	 selc0, selc1, selcw, selx, selw;
 	I64	 view_h = task->pix_height - GX_CHROME_H - GX_STATUS_H, th, ty;
+	I64	 lim, pn, sn;
 	CGxOp *op;
-	U8	*hover = NULL;
+	U8	*hover = NULL, *pfx;
 	U8	 buf[168];
 
 	mx = mouse.pos.x - task->pix_left - task->scroll_x;
@@ -3221,13 +3223,28 @@ gx_draw_next:;
 	dc->color = de_theme.bar_bg;
 	GrRect(dc, 0, task->pix_height - GX_STATUS_H, task->pix_width, GX_STATUS_H);
 	dc->color = de_theme.text_dim;
+	lim = ClampI64((task->pix_width - 8) / FONT_WIDTH, 0, sizeof(buf) - 2);
 	if (hover)
-		StrPrint(buf, "%s", hover);
-	else if (!StrNICompare(gx.url, "https://", 8))
-		StrPrint(buf, "Encrypted; server identity unverified. %s", zinc_note);
+	{
+		sn = MinI64(StrLen(hover), lim);
+		MemCopy(buf, hover, sn);
+		buf[sn] = 0;
+	}
+	else if (gx.page_https)
+	{
+		pfx = "Encrypted; server identity unverified. ";
+		pn = MinI64(StrLen(pfx), lim);
+		MemCopy(buf, pfx, pn);
+		sn = MinI64(StrLen(zinc_note), lim - pn);
+		MemCopy(buf + pn, zinc_note, sn);
+		buf[pn + sn] = 0;
+	}
 	else
-		StrPrint(buf, "%s", zinc_note);
-	buf[MinI64(166, (task->pix_width - 8) / FONT_WIDTH)] = 0;
+	{
+		sn = MinI64(StrLen(zinc_note), lim);
+		MemCopy(buf, zinc_note, sn);
+		buf[sn] = 0;
+	}
 	GrPrint(dc, 4, task->pix_height - GX_STATUS_H + 4, "%s", buf);
 	ty = 0;
 	for (th = 0; th < gx.img_count; th++)
@@ -3722,6 +3739,7 @@ U0 GxTabSaveCur(U8 *current)
 	zinc_js = NULL;
 	MemCopy(&t->base, &zinc_base, sizeof(CHttpUrl));
 	t->base_ok = zinc_base_ok;
+	t->page_https = gx.page_https;
 	t->css = ZCssStateSave;
 	ZCssReset;
 	t->iv_dc = gx.iv_dc;
@@ -3757,6 +3775,7 @@ U8 *GxTabLoadCur()
 	t->js = NULL;
 	MemCopy(&zinc_base, &t->base, sizeof(CHttpUrl));
 	zinc_base_ok = t->base_ok;
+	gx.page_https = t->page_https;
 	ZCssStateLoad(t->css);
 	t->css = NULL;
 	gx.iv_dc = t->iv_dc;
@@ -3811,6 +3830,7 @@ U0 GxTabFree(CGxTab *t)
 		Free(t->fwd[i]);
 	t->fwd_count = 0;
 	t->title[0] = 0;
+	t->page_https = FALSE;
 	t->used = FALSE;
 }
 
@@ -4503,6 +4523,7 @@ public U0 ZincGX(U8 *start_url=NULL)
 			GxImgCacheFree;
 			GxImgViewFree;
 			GxJsReset;
+			gx.page_https = FALSE;
 			zinc_note[0] = 0;
 			DocClear(Fs->display_doc);
 
@@ -4587,6 +4608,7 @@ public U0 ZincGX(U8 *start_url=NULL)
 						current = StrNew(gx_fetch_final);
 					}
 					zinc_base_ok = (HttpUrlParse(current, &zinc_base) >= 0);
+					gx.page_https = zinc_base_ok && zinc_base.is_https;
 					if (gx_fetch_img)
 					{
 						ZincSetPlainPage(current, "");

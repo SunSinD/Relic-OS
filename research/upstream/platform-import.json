@@ -8,8 +8,8 @@
   "summary": {
     "upstream_src_blobs": 1341,
     "imported": 1301,
-    "imported_unchanged": 1266,
-    "imported_modified": 35,
+    "imported_unchanged": 1264,
+    "imported_modified": 37,
     "fetched_at_pinned_commit": 238,
     "excluded": 40,
     "relicos_added": 21
@@ -36,6 +36,7 @@
   },
   "modified_paths": [
     "src/platform/Apps/ZealAmp/ZealAmp.ZC",
+    "src/platform/Apps/yPainter/YPFile.ZC",
     "src/platform/Apps/yPainter/YPImage.ZC",
     "src/platform/Apps/yPainter/YPUI.ZC",
     "src/platform/Apps/yPainter/yPainter.ZC",
@@ -59,6 +60,7 @@
     "src/platform/Home/Net/Programs/Zinc/ZincGX.ZC",
     "src/platform/Home/Net/Protocols/TLS.ZC",
     "src/platform/HomeSys.ZC",
+    "src/platform/Kernel/Font.ZC",
     "src/platform/Kernel/FontStd.ZC",
     "src/platform/Kernel/FontStd16.ZC",
     "src/platform/Kernel/KStart16.ZC",
@@ -113,18 +115,13 @@
       "purpose": "RelicOS original asset or guest regression test"
     },
     {
-      "path": "src/platform/Apps/ZealAmp/Images/TEXT.PNG",
-      "sha256": "9aacc092c4d0dd0e9b30fcbb1a236b8c57826671abce9907bd3ed6ba93aefe68",
-      "purpose": "RelicOS original asset or guest regression test"
-    },
-    {
       "path": "src/platform/Home/RelicPaintTests.ZC",
-      "sha256": "bfe10bc3cc34e97b5c6cff8fafe592ffc3d229f8e433600f0cd20f89cf14dff6",
+      "sha256": "5e9c8dc6de1267424fd8892ca045cf322bec32feeb0b1352c269a6ee9efe7aeb",
       "purpose": "RelicOS original asset or guest regression test"
     },
     {
       "path": "src/platform/Home/RelicTests.ZC",
-      "sha256": "50c5d725456cada0127920cd585275ba8ab871f7fb5a20eb97ca3d66b9913cd1",
+      "sha256": "7b343d48f5394615afef238031427237f463ad4d0885bcbc98a937fabc8545ed",
       "purpose": "RelicOS original asset or guest regression test"
     },
     {
@@ -163,7 +160,7 @@
     },
     {
       "path": "src/platform/DE/Games.ZC",
-      "sha256": "75256435a0330d80db782de906567e99caccd125ad765d2b2f07b39ce555a123",
+      "sha256": "c41f7405ec7291ea5747ee0e5354c8e9aae91950d039de4a0f257ddc909cdc5c",
       "reason": "RelicOS desktop refinement: Reaper wallpaper, shell command help, or graphical games library."
     },
     {
@@ -173,18 +170,23 @@
     },
     {
       "path": "src/platform/System/RelicShellHelp.ZC",
-      "sha256": "22cbc61d534d6f878e6eb474d3ae5238ccdb72f54083143576c88498a04b6cb4",
+      "sha256": "4f56a2e9af1b51ff013fcaf116feb239e2da5c75c90bb441555517f09082077a",
       "reason": "RelicOS desktop refinement: Reaper wallpaper, shell command help, or graphical games library."
     },
     {
       "path": "src/platform/Home/RelicUITests.ZC",
-      "sha256": "b6f903e996b534f461703f2909e5966de9a361b5bf725393da14f338edcf0e33",
+      "sha256": "620203d06016909c7b56297506dca92c94c6902c4dffd8d808ad3cf79c85d8ad",
       "reason": "RelicOS guest UI regression checks."
     },
     {
       "path": "src/platform/Home/RelicMediaTests.ZC",
-      "sha256": "fbb8f9938ffd22a8da63a244362bcbf976d6575c5c523b8daeec6f4e9b8c9821",
+      "sha256": "b10c49f4ec3029c30c637b67cc6ae994c115a950ad4f9bec7af51b4647f46d06",
       "purpose": "RelicOS guest validation"
+    },
+    {
+      "path": "src/platform/Home/RelicTestCheck.ZC",
+      "sha256": "bb7046e7f1d900c3115e202e61e8a0881b47e8cd779d42937089865bef349660",
+      "purpose": "RelicOS shared guest test assertion helper"
     }
   ],
   "excluded": [
@@ -228,7 +230,7 @@
       "upstream": "src/Apps/ZealAmp/Images/TEXT.PNG",
       "git_blob_sha1": "1f9aac9bedb66237ecad9754a85889ca5a246c65",
       "size": 1924,
-      "reason": "Original copyrighted classic Winamp skin excluded. A newly generated RelicOS matte replacement occupies this path."
+      "reason": "Original copyrighted classic Winamp skin excluded; ZealAmp draws text with GrPrint and no longer loads TEXT.PNG."
     },
     {
       "upstream": "src/DE/Images/wp01.webp",
@@ -3444,8 +3446,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "9a2fbf9d0ec985c51d5d14e0792f094eb089b1df793ac98d2ac3312ae767d37e",
       "status": "modified",
-      "adapted_sha256": "730e640c1710a57256845f02e100878cee6d79c4ae4619b003010bb430a77796",
-      "adapted_git_blob_sha1": "8402a8ab8bc12044f62c20b05b19fd70b04f79c2",
+      "adapted_sha256": "79b34d8c046d1315b3df65b02af23a7ce7ed35d7fc4433d0a364dc35b91d8fea",
+      "adapted_git_blob_sha1": "6d91999bbf0770d5db2467f1006300977afe508a",
       "changes": [
         "Use original TempleOS text, correct 8-pixel marquee spacing, grey controls and clean up partial skin loads.",
         "Stop feeder before freeing audio on exit; RelicOS caption and plain missing-audio message"
@@ -3566,7 +3568,12 @@
       "size": 4942,
       "obtained_from": "Reference/YDE download",
       "sha256": "79406f6bd30a435d0b6d5b6b78c79ec0adcef021eb03bc617a324feb48cb1855",
-      "status": "unchanged"
+      "status": "modified",
+      "changes": [
+        "Check YPDocFits before importing images or GR32 layers."
+      ],
+      "adapted_sha256": "71389d5aefe988aee90c79a471bc5de2a8f03230ce109b3c13caf356917c29b7",
+      "adapted_git_blob_sha1": "9ef65383ffaaf733131d665ad836a85ae70499ae"
     },
     {
       "path": "src/platform/Apps/yPainter/YPImage.ZC",
@@ -3576,8 +3583,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "e8a5aecc686dfea254607339b39cabf469de527cb4868ce3da6a1f4243299bc2",
       "status": "modified",
-      "adapted_sha256": "1dd03372a69c498f8ef4c2ee1229a99d32d92ab12f9167bcbb9b678daf724cd8",
-      "adapted_git_blob_sha1": "8732b588f9036f0c5f177704c50d590381837f57",
+      "adapted_sha256": "0da43884993870fcd8f4471dffee294a69777a7b57463f1e0c0a31a6f6f4a66c",
+      "adapted_git_blob_sha1": "d37b61a0ccedbb8f4ed23f4b5c1097efdd96a0f5",
       "changes": [
         "Decode layered documents transactionally; reject invalid versions/lengths and excessive allocations before replacing the open drawing."
       ]
@@ -3613,8 +3620,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "76bc56c78e90c0689f043843da4003eb4e074ae0db526c5b5d2ca7f3a5bc8b08",
       "status": "modified",
-      "adapted_sha256": "f94130332e1acb41a5f134f2e07ae2b36b33244c68a42236efd33c5bbec4a1fe",
-      "adapted_git_blob_sha1": "77fe43d5f4965d0cc078a6188b68a0d23aa61792",
+      "adapted_sha256": "bf9fab5d0da3d99b2c156262e1140359ac9840200a592b3ed5edc3093533f194",
+      "adapted_git_blob_sha1": "484f8a69151f3a68b468799e6d77ab01d9f16043",
       "changes": [
         "Matte neutral interface colours; preserve the colour picker and artwork colours."
       ]
@@ -4141,8 +4148,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "1441f7862ca885345ff1ee18c8d17bee5c4a7ed430b0d7768ed52c8a45a55429",
       "status": "modified",
-      "adapted_sha256": "638f468537a17fc39588ebc4f739409e281839b868c2192aea51d259e8e23b5b",
-      "adapted_git_blob_sha1": "59495da623ac2c9d432d85bf89f4c9d30d40c54a",
+      "adapted_sha256": "e2854626324f00013bff684a1d907c87027993069b7b835677b9d646b8dd2b07",
+      "adapted_git_blob_sha1": "b2d4027bf0041ee76b1eb4afaa7a2fcefae119a1",
       "changes": [
         "taskbar start chip text RELIC (was YDE)",
         "Only BrowserBoot can mark successful network/browser compilation."
@@ -4282,8 +4289,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "9f8ee2dbaf1376d9b6ed50dc868444b6fffee8cf9ccff1e4fcfcff956debdd7a",
       "status": "modified",
-      "adapted_sha256": "332b890d6904b7b36bbbe2368ab3c51f5dcdb8efd2a0313faf7b5c56b0846834",
-      "adapted_git_blob_sha1": "833254576b941aa3d176c8c9a40318aab89d8515",
+      "adapted_sha256": "69aa7c15d79bc1d6be63ccf6fc3c9fe3b268559861ac23cb0755e4fc8d5002a6",
+      "adapted_git_blob_sha1": "2fe1f5708115154ec55b2b6ba22caef670dfa069",
       "changes": [
         "logo text RELIC (was YDE), neutral shadow, wider accent rule",
         "version line and About box name RelicOS and credit YDE (y4my4my4m), ZealOS and TempleOS (Terry A. Davis)",
@@ -4357,7 +4364,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "5c9cc51c7f03eef178c8e72e69aeaea9471bae3873d877c7cd3051be39febe08",
       "status": "modified",
-      "adapted_sha256": "1ef69ca7f8009f11d220aa0238b829b2559c7988ffc9a67910838b59aad05d4d"
+      "adapted_sha256": "2a81d2bfe1faea3ef9cb7e063b39735f75c440a022c3af7b5d16819b59eab101",
+      "adapted_git_blob_sha1": "42b0e7eebbf11ff3160d0bd1186e0714221a99de"
     },
     {
       "path": "src/platform/Demo/AcctExample/HomeKeyPlugIns.ZC",
@@ -8715,8 +8723,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "f0bd22012a40b02915ed086e4c8679d62ca5b4980e78b9ef4e8e8050dc79735c",
       "status": "modified",
-      "adapted_sha256": "e676b8872b19c23f73d7942cd566d3f8f5cf7d1e67bd0ef12e5b092a4a72cc96",
-      "adapted_git_blob_sha1": "c25028d29a1f2e36fded30cc5f5d608879bb061f",
+      "adapted_sha256": "36f6d7a03402dcd35cc404c850ef1fc03539b0660cb1e7a3bba9f701a4d996d3",
+      "adapted_git_blob_sha1": "18f64140c30167ffe1db5f4a17a39104b34041ff",
       "changes": [
         "Show encrypted but server identity unverified for HTTPS pages."
       ]
@@ -9665,7 +9673,12 @@
       "size": 2155,
       "obtained_from": "Reference/YDE download",
       "sha256": "5267e75c867a407848a5df3c0187b05f12150c4cf6caa9887943b4fe73050148",
-      "status": "unchanged"
+      "status": "modified",
+      "changes": [
+        "Generate sys_font_std16 rows from sys_font_std during FontInit."
+      ],
+      "adapted_sha256": "fe786a4aea8b7d8c2fb89c45efbd4dd8760101df03ea0147478075937f6267c6",
+      "adapted_git_blob_sha1": "359837ec163195088cd75e1e2f2dbdb27ad76ce4"
     },
     {
       "path": "src/platform/Kernel/FontAux.ZC",
@@ -9700,8 +9713,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "bcae6e049d96ace2e078c7598d78693afdd6641d242f878c6741b442fc1530be",
       "status": "modified",
-      "adapted_sha256": "b40397d11b6015404d1bf99db960fbe76402df5499a88a4bb14e2afde9bd7c2f",
-      "adapted_git_blob_sha1": "99c6dede2b72fb09ef53fd1c4c67deed840072d8",
+      "adapted_sha256": "27141692c4383e38794fecc9993bf1d343d323764dcb64c28117806f8d42f30a",
+      "adapted_git_blob_sha1": "b13dc64154c84a195b2569eae41e73af014c2df1",
       "changes": [
         "Double each original TempleOS bitmap row for the optional 8x16 cell."
       ]
@@ -9931,8 +9944,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "7071b395532ab8f7875918109a102186f6787331f6c959b25ac4b26122c6c74a",
       "status": "modified",
-      "adapted_sha256": "0d0a31465bd07e982e4bbe2a25c976b138ccfecb9eb11e44d5900afa963aff28",
-      "adapted_git_blob_sha1": "601680f07a2303fe76ad29966a1220a1ed622f38",
+      "adapted_sha256": "669ad17f4049a772507550b905b88d5a4b9aa449ca3f03ddc20f93a80e1a9028",
+      "adapted_git_blob_sha1": "3b2a1e176821e8ce2f417fe405386762448a9f19",
       "changes": [
         "Target exactly 60 Hz rather than upstream 59.94 Hz.",
         "Remove malformed literal DolDoc commands in comments that caused FG24/ parser diagnostics"
@@ -10571,8 +10584,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "10702cc48ff9732550cf79bd9e040f9d8e3cef0cb137dca0b9c3ccc35bae0e7c",
       "status": "modified",
-      "adapted_sha256": "18bd5920b010461305538671a6005c71ac8f3dc4ab0c7815620dbe6cc18f9e3c",
-      "adapted_git_blob_sha1": "2afd2ae556dac72eb34e7069bc8650195dd14283",
+      "adapted_sha256": "6fdf5c4d7c97c287c818258f4cde0ddc02860d11a23b16f3f047a0f996d84983",
+      "adapted_git_blob_sha1": "d8266b0c5633d4b96e38a3217fe11fefdd6f49c3",
       "changes": [
         "boot logo forms: tablet frame <-> 'RELIC' (was ZealOS Z <-> 'YDE'); same 16-stroke morph engine",
         "yde_wire_mono (config 'mono', default on): greys, no chromatic colour fringe",
@@ -12312,7 +12325,8 @@
       "obtained_from": "Reference/YDE download",
       "sha256": "118d58ef2b105b437c63d6da7881e5c8fa4acc856b12815f540ce9a160682167",
       "status": "modified",
-      "adapted_sha256": "f961dd8e39a024361b4c7f092d01378a12189f5fc91ac5d13cf3e9a86494b905"
+      "adapted_sha256": "118d58ef2b105b437c63d6da7881e5c8fa4acc856b12815f540ce9a160682167",
+      "adapted_git_blob_sha1": "cd12865552119cf84badee95fcffd330207c3d66"
     },
     {
       "path": "src/platform/System/ZSplash.ZC",

@@ -6,28 +6,12 @@
 
 U0 RelicTOOMDarkWin()
 {
-  WinBorder(OFF);
-  WinMax;
-  winmgr.show_menu = FALSE;
-  AutoComplete(OFF);
-  // Keep WIF_FOCUS_TASK_MENU set: clearing it is what makes the WinMgr
-  // draw the "File Edit Insert..." pull-down on row 0.
-  Fs->win_inhibit = WIG_TASK_DFT - WIF_SELF_FOCUS - WIF_SELF_BORDER;
+  RelicGamesEnter;
   RelicMenuOff;
-  WinFocus;
   MsSet(GR_WIDTH / 2, GR_HEIGHT / 2);
-  Fs->border_src  = BDS_CONST;
   Fs->text_attr   = BLACK << 4 | BLACK;
   Fs->border_attr = BLACK << 4 | BLACK;
   "$FD,BLACK$$BD,BLACK$$FG,BLACK$$BG,BLACK$";
-}
-
-// Theme/chrome are compiled in this heap (RelicBoot include chain), so a
-// direct call is all that is needed after the game returns.
-U0 RelicTOOMRestoreChrome()
-{
-  RelicThemeApply;
-  RelicChromeInstall;
 }
 
 // TOOM's headers use #ifndef guards (MENU, DOOM_WAD, ...).  Defines live in
@@ -85,9 +69,6 @@ U8 *RelicTOOMFindDir()
   if (FileFind("::/Home/TOOM/SinglePlayer.HC") ||
         FileFind("::/Home/TOOM/SinglePlayer.HC.Z"))
     return "::/Home/TOOM";
-  if (FileFind("::/Home/RelicOS/TOOM/SinglePlayer.HC") ||
-        FileFind("::/Home/RelicOS/TOOM/SinglePlayer.HC.Z"))
-    return "::/Home/RelicOS/TOOM";
   return NULL;
 }
 
@@ -99,8 +80,6 @@ U8 *RelicTOOMFindIWAD()
   if (FileFind("::/Home/TOOM/FREEDOOM1.WAD")) return "FREEDOOM1.WAD";
   if (FileFind("::/Home/TOOM/doom2.wad"))     return "doom2.wad";
   if (FileFind("::/Home/TOOM/DOOM2.WAD"))     return "DOOM2.WAD";
-  if (FileFind("::/Home/RelicOS/TOOM/doom1.wad"))     return "doom1.wad";
-  if (FileFind("::/Home/RelicOS/TOOM/freedoom1.wad")) return "freedoom1.wad";
   return NULL;
 }
 
@@ -109,8 +88,8 @@ U0 RelicTOOMUseIWAD(U8 *iwad)
   while (FramePtr("USE_IWAD")) FramePtrDel("USE_IWAD");
   while (FramePtr("USE_PWAD")) FramePtrDel("USE_PWAD");
   while (FramePtr("USE_WAD"))  FramePtrDel("USE_WAD");
+  while (FramePtr("DOOM2"))    FramePtrDel("DOOM2");
   while (FramePtr("RELIC_TOOM_QUIT"))  FramePtrDel("RELIC_TOOM_QUIT");
-  while (FramePtr("RELIC_TOOM_FRESH")) FramePtrDel("RELIC_TOOM_FRESH");
   if (iwad)
     FramePtrAdd("USE_IWAD", StrNew(iwad));
 }
@@ -140,33 +119,18 @@ U0 RunTOOM()
 {
   Bool old_silent;
   CBGR48 saved_pal[COLORS_NUM];
-  U8 *dir, *iwad, *old_dir;
+  U8 *dir, *iwad, *old_dir, msg[STR_LEN];
 
   dir  = RelicTOOMFindDir();
   iwad = RelicTOOMFindIWAD();
 
   if (!dir || !iwad) {
-    RelicDoomEnd;
-    Fs->text_attr = BLACK << 4 | LTGRAY;
-    "$FD,LTGRAY$$BD,BLACK$$FG,LTGRAY$$BG,BLACK$";
-    DocClear;
-    DCFill;
-    "\n\n$FG,LTRED$DOOM cannot launch.$FG$\n\n";
+    *msg = 0;
     if (!dir)
-      "$FG,LTGRAY$TOOM source missing. Re-run Build.HC.$FG$\n";
+      CatPrint(msg, "TOOM source missing. Re-run Build.HC.\n");
     if (!iwad)
-      "$FG,LTGRAY$No WAD found. Copy doom1.wad to src/relic/TOOM/ then Build.HC.$FG$\n";
-    "$FG,YELLOW$\nPress any key to return...$FG$\n";
-    LBts(&Fs->display_flags, DISPLAYf_SHOW);
-    WinZBufUpdate;
-    FlushMsgs;
-    {
-      I64 ec2, ea2, eb2;
-      do {
-        ec2 = ScanMsg(&ea2, &eb2, 1 << MSG_KEY_DOWN);
-        if (!ec2) Sleep(15);
-      } while (!ec2);
-    }
+      CatPrint(msg, "No WAD found. Copy doom1.wad to src/relic/TOOM/ then Build.HC.");
+    RelicTOOMShowError(msg);
     return;
   }
 
@@ -208,8 +172,6 @@ U0 RunTOOM()
   Sleep(50);
   Cd(old_dir);
   Free(old_dir);
-  GrPaletteSet(saved_pal);
-  RelicTOOMRestoreChrome;
   MsSet(GR_WIDTH / 2, GR_HEIGHT / 2);
   FlushMsgs;
 }

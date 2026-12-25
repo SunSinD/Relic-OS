@@ -96,17 +96,6 @@ I64 RelicWinMgrSleep(Bool flush_msgs=FALSE)
 }
 
 Bool relic_refresh_installed=FALSE;
-U8 relic_refresh_original[5];
-U0 RelicRefreshRestore()
-{
-  if (relic_refresh_installed) {
-    PUSHFD
-    CLI
-    MemCpy((&WinMgrSleep)(U8 *),relic_refresh_original,5);
-    POPFD
-    relic_refresh_installed=FALSE;
-  }
-}
 
 Bool RelicRefreshInstall()
 {
@@ -116,7 +105,6 @@ Bool RelicRefreshInstall()
   if (!relic_disp_on || FileFind("::/Home/RelicNo60.TXT")) return FALSE;
   delta=(&RelicWinMgrSleep)(U8 *)-(entry+5);
   if (delta<I32_MIN || delta>I32_MAX || entry[0]==0xE9) return FALSE;
-  MemCpy(relic_refresh_original,entry,5);
   PUSHFD
   CLI
   entry[0]=0xE9;

@@ -391,7 +391,10 @@ U0 LoadGame(U8 *filename) {
   ptr=StrScan(ptr,"MAP:%s\n",&buf_ptr);
   ptr=StrScan(ptr,"SKILL:%d\n",&i64);
   skill=i64;
-  if(l) FreeLevel(l);
+  if(l) {
+    TOOMStopTasks;
+    FreeLevel(l);
+  }
   l=NULL;
   l=LoadWadLevel(buf,i64);
   head=&l->things;

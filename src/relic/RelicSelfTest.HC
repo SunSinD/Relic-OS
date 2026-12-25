@@ -10,7 +10,7 @@ U0 RelicSelfTest()
 {
   CDC *a=DCNew(16,8),*b=DCNew(16,8);
   U8 path[128],report_path[128],resolved[512],*large;
-  U8 *html="<p>Hello &amp; world</p><script>hidden</script><a href=\"/next\">Next</a>";
+  U8 *html="<p>Hello &amp; world</p><script>if(a<b)hidden</script><a href=\"/next\">Next</a>";
   F64 start,elapsed;
   I64 frames;
   CRelicSettings saved;
@@ -20,6 +20,10 @@ U0 RelicSelfTest()
   RelicCheck(RelicMonthDays(1900,2)==28,"century common year");
   RelicCheck(RelicMonthDays(2000,2)==29,"400 year leap rule");
   RelicCheck(RelicMonthDays(2026,4)==30,"April length");
+  relic_cal_year=2026; relic_cal_mon=5; RelicCalendarStep(12);
+  RelicCheck(relic_cal_year==2027 && relic_cal_mon==5,"calendar next year");
+  RelicCalendarStep(-12);
+  RelicCheck(relic_cal_year==2026 && relic_cal_mon==5,"calendar previous year");
   StrPrint(path,"%s/RelicSelfTest.BMP",relic_data_dir);
   a->flags|=DCF_NO_TRANSPARENTS;
   b->flags|=DCF_NO_TRANSPARENTS;
@@ -33,6 +37,13 @@ U0 RelicSelfTest()
   RelicBrowserParse(html,StrLen(html),TRUE);
   RelicCheck(relic_browser_link_count==1 && !StrCmp(relic_browser_links[0],"/next"),"HTML links");
   RelicCheck(!StrMatch("hidden",relic_browser_lines[0]),"HTML script omitted");
+  html="<script>var s=\"</scripture>\";if(a>b)hidden</script><a href=\"/ok\">OK</a>";
+  RelicBrowserParse(html,StrLen(html),TRUE);
+  RelicCheck(relic_browser_link_count==1 && !StrMatch("hidden",relic_browser_lines[0]),
+    "HTML script closing boundary");
+  html="<style>hidden</sty";
+  RelicBrowserParse(html,StrLen(html),TRUE);
+  RelicCheck(!relic_browser_lines[0][0],"HTML partial closing tag bounded");
   large=MAlloc(200000); MemSet(large,'x',199999); large[199999]=0;
   RelicBrowserParse(large,199999,FALSE);
   RelicCheck(relic_browser_count<=2048 && StrLen(relic_browser_lines[2047])<74,"long page bounded");
@@ -46,6 +57,20 @@ U0 RelicSelfTest()
     !StrCmp(resolved,"http://host/next"),"root relative URL");
   RelicCheck(RelicURLResolve("http://host/","//other/page",resolved,sizeof(resolved)) &&
     !StrCmp(resolved,"http://other/page"),"scheme relative URL");
+  RelicCheck(RelicURLResolve("http://host/dir/a.html","b.html?t=12:00",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"http://host/dir/b.html?t=12:00"),"colon in relative URL");
+  RelicCheck(RelicURLResolve("http://host/","https://other/",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"https://other/"),"absolute URL");
+  RelicCheck(RelicURLResolve("http://host/dir/a","12:00.html",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"http://host/dir/12:00.html"),"numeric scheme is relative");
+  RelicCheck(RelicURLResolve("http://host/dir/a",":foo",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"http://host/dir/:foo"),"empty scheme is relative");
+  RelicCheck(RelicURLResolve("http://host/dir/a","a_b:c",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"http://host/dir/a_b:c"),"invalid scheme is relative");
+  RelicCheck(RelicURLResolve("file:C:/dir/a",":/x",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"file::/x"),"current drive file reference");
+  RelicCheck(RelicURLResolve("file:C:/dir/a","C:/x",resolved,sizeof(resolved)) &&
+    !StrCmp(resolved,"file:C:/x"),"absolute drive file reference");
   start=tS; frames=winmgr.updates; Sleep(10000); elapsed=tS-start;
   CatPrint(relic_test_report,"MEASURE refresh %.3f FPS over %.3f seconds\n",(winmgr.updates-frames)/elapsed,elapsed);
   CatPrint(relic_test_report,"RESULT %d passed, %d failed\n",relic_test_pass,relic_test_fail);

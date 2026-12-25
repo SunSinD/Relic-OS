@@ -547,7 +547,6 @@ U0 RelicSettingsApp()
         RelicSetChange(relic_set_sel,0);
       }
     }
-    ch=0;
   }
   Fs->draw_it=NULL;
 }
@@ -555,7 +554,6 @@ U0 RelicSettingsApp()
 // ---- Calendar ----
 I64 relic_cal_year,relic_cal_mon;
 I64 relic_cal_days[12]={31,28,31,30,31,30,31,31,30,31,30,31};
-U8 *relic_cal_months[12]={"January","February","March","April","May","June","July","August","September","October","November","December"};
 U8 *relic_cal_dows[7]={"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
 U8 *relic_cal_tb[3]={"<","Today",">"};
 
@@ -575,8 +573,8 @@ U0 RelicCalendarToday()
 U0 RelicCalendarStep(I64 d)
 {
   relic_cal_mon+=d;
-  if (relic_cal_mon<1) { relic_cal_mon=12; relic_cal_year--; }
-  if (relic_cal_mon>12) { relic_cal_mon=1; relic_cal_year++; }
+  if (relic_cal_mon<1) { relic_cal_mon+=12; relic_cal_year--; }
+  if (relic_cal_mon>12) { relic_cal_mon-=12; relic_cal_year++; }
   relic_cal_year=ClampI64(relic_cal_year,1970,9999);
 }
 
@@ -592,7 +590,7 @@ U0 RelicCalendarDraw(CTask *task,CDC *dc)
   Date2Struct(&ds,Struct2Date(&ds)); dow=ds.day_of_week;
   Date2Struct(&today,Now+local_time_offset);
   x0=(w-7*cw)/2;
-  StrPrint(title,"%s %d",relic_cal_months[relic_cal_mon-1],relic_cal_year);
+  StrPrint(title,"%Z %d",relic_cal_mon-1,"ST_MONTHS",relic_cal_year);
   dc->color=rc_strong; RelicUITextC(dc,x0,RUI_TOP+8,7*cw,title);
   dc->color=rc_dim;
   for (i=0;i<7;i++) RelicUITextC(dc,x0+i*cw,RUI_TOP+32,cw,relic_cal_dows[i]);
@@ -651,7 +649,7 @@ U8 *relic_calc_keys[RELIC_CALC_KEYS]={
   "4","5","6","-",
   "1","2","3","+",
   "+/-","0",".","="};
-F64 relic_calc_acc=0;
+F64 relic_calc_acc=0,relic_calc_value=0;
 I64 relic_calc_op=0,relic_calc_flash=-1;
 U8 relic_calc_entry[40]="0",relic_calc_expr[96]="",relic_calc_err[48]="";
 Bool relic_calc_have=FALSE,relic_calc_replace=TRUE;
@@ -706,7 +704,7 @@ Bool RelicCalcFinite(F64 v)
 
 U0 RelicCalcReset()
 {
-  relic_calc_acc=0; relic_calc_op=0;
+  relic_calc_acc=0; relic_calc_value=0; relic_calc_op=0;
   StrCpy(relic_calc_entry,"0");
   relic_calc_expr[0]=0;
   relic_calc_have=FALSE; relic_calc_replace=TRUE;
@@ -721,6 +719,7 @@ U0 RelicCalcFail(U8 *msg)
 Bool RelicCalcSet(F64 v)
 {
   if (!RelicCalcFinite(v)) { RelicCalcFail("Result is too large"); return FALSE; }
+  relic_calc_value=v;
   RelicCalcFmt(v,relic_calc_entry);
   return TRUE;
 }
@@ -742,6 +741,7 @@ U0 RelicCalcPress(I64 k)
   U8 *label=relic_calc_keys[k],a[48],b[48];
   F64 e=Str2F64(relic_calc_entry),r;
   I64 len,ch=label[0];
+  if (relic_calc_replace) e=relic_calc_value;
   relic_calc_flash=k; relic_calc_flash_t=tS;
   if (relic_calc_err[0]) {
     relic_calc_err[0]=0;
@@ -795,6 +795,7 @@ U0 RelicCalcPress(I64 k)
         StrCpy(a,relic_calc_entry);
         StrPrint(relic_calc_entry,"-%s",a);
       }
+      relic_calc_value=-e;
     }
   } else if (k==23) {
     if (relic_calc_op) {
@@ -802,7 +803,7 @@ U0 RelicCalcPress(I64 k)
       if (RelicCalcApply(relic_calc_acc,relic_calc_op,e,&r)) {
         StrPrint(relic_calc_expr,"%s %c %s =",a,relic_calc_op,b);
         relic_calc_acc=r; relic_calc_op=0;
-        RelicCalcFmt(r,relic_calc_entry);
+        RelicCalcSet(r);
         relic_calc_have=FALSE; relic_calc_replace=TRUE;
       }
     }
@@ -813,7 +814,7 @@ U0 RelicCalcPress(I64 k)
     } else if (!relic_calc_op)
       relic_calc_acc=e;
     relic_calc_op=ch;
-    RelicCalcFmt(relic_calc_acc,relic_calc_entry);
+    RelicCalcSet(relic_calc_acc);
     StrPrint(relic_calc_expr,"%s %c",relic_calc_entry,ch);
     relic_calc_have=FALSE; relic_calc_replace=TRUE;
   }
@@ -1018,10 +1019,13 @@ U0 RelicPaintBackup()
 
 U0 RelicPaintDot(I64 x,I64 y)
 {
+  I64 x0,y0,x1,y1;
+  x0=ClampI64(x-relic_paint_brush/2,0,RELIC_PAINT_W-1);
+  y0=ClampI64(y-relic_paint_brush/2,0,RELIC_PAINT_H-1);
+  x1=ClampI64(x-relic_paint_brush/2+relic_paint_brush,0,RELIC_PAINT_W);
+  y1=ClampI64(y-relic_paint_brush/2+relic_paint_brush,0,RELIC_PAINT_H);
   relic_canvas->color=RelicChoose(relic_paint_tool==3,WHITE,relic_paint_color);
-  GrRect(relic_canvas,ClampI64(x-relic_paint_brush/2,0,RELIC_PAINT_W-1),
-    ClampI64(y-relic_paint_brush/2,0,RELIC_PAINT_H-1),
-    MinI64(relic_paint_brush,RELIC_PAINT_W-x),MinI64(relic_paint_brush,RELIC_PAINT_H-y));
+  GrRect(relic_canvas,x0,y0,x1-x0,y1-y0);
   relic_paint_dirty=TRUE;
 }
 
@@ -1098,7 +1102,7 @@ U0 RelicPaintToolbar(I64 i)
 
 U0 RelicPaintApp()
 {
-  I64 ch,sc,mc,mx,my,sx=0,sy=0,px=0,py=0,i;
+  I64 ch,sc,mc,mx,my,sx=0,sy=0,px=0,py=0,i,steps;
   Bool down=FALSE,done=FALSE,prev_lb=TRUE;
   if (!relic_canvas) {
     relic_canvas=DCNew(RELIC_PAINT_W,RELIC_PAINT_H);
@@ -1131,10 +1135,10 @@ U0 RelicPaintApp()
     } else if (down && ms.lb) {
       relic_paint_x=ClampI64(mx-RELIC_PAINT_X,0,RELIC_PAINT_W-1);
       relic_paint_y=ClampI64(my-RELIC_PAINT_Y,0,RELIC_PAINT_H-1);
-      relic_canvas->color=RelicChoose(relic_paint_tool==3,WHITE,relic_paint_color);
       if (!relic_paint_tool || relic_paint_tool==3) {
-        GrLine(relic_canvas,px,py,relic_paint_x,relic_paint_y);
-        RelicPaintDot(relic_paint_x,relic_paint_y);
+        steps=MaxI64(1,MaxI64(AbsI64(relic_paint_x-px),AbsI64(relic_paint_y-py)));
+        for (i=1;i<=steps;i++)
+          RelicPaintDot(px+(relic_paint_x-px)*i/steps,py+(relic_paint_y-py)*i/steps);
         px=relic_paint_x; py=relic_paint_y;
       }
     } else if (down) {
@@ -1237,21 +1241,30 @@ U0 RelicBrowserLinkEnd()
 
 U0 RelicBrowserParse(U8 *data,I64 size,Bool html)
 {
-  I64 i=0,j,n,skip=0,k;
-  U8 tag[1024],lower[1024],*href,num[16];
+  I64 i=0,j,n,k;
+  U8 tag[1024],lower[1024],*href,num[16],*skip=NULL;
+  Bool tag_start;
   relic_browser_count=0; relic_browser_scroll=0; relic_browser_lines[0][0]=0;
   relic_browser_flags[0]=0;
   relic_browser_link_count=0; relic_browser_open=-1; relic_browser_heading=FALSE;
   while (i<size && data[i]) {
-    if (html && data[i]=='<') {
+    tag_start=!skip;
+    if (skip && data[i]=='<') {
+      k=StrLen(skip);
+      tag_start=size-i>=k && !StrNICmp(data+i,skip,k) &&
+        (i+k==size || data[i+k]=='>' || data[i+k]==' ' || data[i+k]=='\t' ||
+        data[i+k]=='\r' || data[i+k]=='\n' || data[i+k]=='/');
+    }
+    if (html && data[i]=='<' && tag_start) {
       i++; n=0;
       while (i<size && data[i]!='>') {
         if (n<sizeof(tag)-1) tag[n++]=data[i];
         i++;
       }
       tag[n]=0; StrCpy(lower,tag); StrUtil(lower,SUF_TO_LOWER);
-      if (!StrNCmp(lower,"script",6) || !StrNCmp(lower,"style",5)) skip=1;
-      if (!StrNCmp(lower,"/script",7) || !StrNCmp(lower,"/style",6)) skip=0;
+      if (!StrNCmp(lower,"script",6)) skip="</script";
+      else if (!StrNCmp(lower,"style",5)) skip="</style";
+      else skip=NULL;
       if (!skip) {
         if (lower[0]=='h' && lower[1]>='1' && lower[1]<='6') {
           RelicBrowserBlock(); relic_browser_heading=TRUE;
@@ -1310,7 +1323,8 @@ U0 RelicBrowserLoad(U8 *url,Bool history=TRUE)
   I64 size=0,i;
   CDirEntry de;
   CHashFun *h;
-  U8 *(*fetch)(U8 *,I64 *);
+  U8 *(*fetch)(U8 *,I64 *,U8 *);
+  U8 *(*neterr)();
   Bool html=TRUE;
   StrCpy(relic_browser_url,url);
   relic_app_notice[0]=0;
@@ -1342,9 +1356,14 @@ U0 RelicBrowserLoad(U8 *url,Bool history=TRUE)
   } else if (!StrNCmp(url,"http://",7)) {
     if (h) {
       StrCpy(relic_app_notice,"Loading...");
-      fetch=h->exe_addr; data=(*fetch)(url,&size);
+      fetch=h->exe_addr; data=(*fetch)(url,&size,relic_browser_url);
       relic_app_notice[0]=0;
-      if (!data) StrCpy(relic_app_notice,"The server did not answer, or the page could not be read.");
+      if (!data) {
+        h=HashFind("RelicNetError",Fs->hash_table,HTT_FUN);
+        neterr=h->exe_addr; StrCpy(relic_app_notice,(*neterr)());
+        data=StrNew(relic_app_notice);
+        size=StrLen(data); html=FALSE;
+      }
     } else StrCpy(relic_app_notice,"Network service unavailable. Use a PCNet adapter and restart.");
   } else if (!StrNCmp(url,"https://",8)) {
     StrCpy(relic_app_notice,"HTTPS is not available here (no TLS). Try http:// instead.");
@@ -1364,9 +1383,10 @@ U0 RelicBrowserLoad(U8 *url,Bool history=TRUE)
       for (i=0;i<15;i++) StrCpy(relic_browser_history[i],relic_browser_history[i+1]);
       relic_browser_hist_count=15;
     }
-    StrCpy(relic_browser_history[relic_browser_hist_count++],url);
+    StrCpy(relic_browser_history[relic_browser_hist_count++],relic_browser_url);
     relic_browser_hist_pos=relic_browser_hist_count-1;
-  }
+  } else if (relic_browser_hist_pos>=0)
+    StrCpy(relic_browser_history[relic_browser_hist_pos],relic_browser_url);
 }
 
 // Typed address: add file: or http:// when the scheme is missing.
@@ -1532,7 +1552,6 @@ U0 RelicBrowserApp()
           RelicBrowserGo(url);
         ch=0;
       }
-      if (ch!='b' && ch!='f' && ch!='r' && ch!='h') ch=0;
     } else if (mc==MSG_KEY_DOWN && relic_browser_editing) {
       len=StrLen(relic_browser_edit);
       if (ch==CH_ESC || ch==CH_SHIFT_ESC) relic_browser_editing=FALSE;
@@ -1576,7 +1595,6 @@ U0 RelicBrowserApp()
       RelicBrowserLoad("about:home");
     }
   }
-  relic_browser_editing=FALSE;
   Fs->draw_it=NULL;
 }
 
@@ -1740,32 +1758,6 @@ I64 RelicHelpLines(I64 w)
         relic_help_text[relic_help_sel]);
 }
 
-// Same wrapping as RelicUIWrap, drawing only lines first..first+rows-1.
-U0 RelicHelpWrap(CDC *dc,I64 x,I64 y,I64 cols,U8 *text,I64 first,I64 rows)
-{
-  U8 line[256];
-  I64 i=0,j,brk,n,lines=0;
-  if (cols>255) cols=255;
-  while (text[i] && lines<first+rows) {
-    j=i; brk=-1;
-    while (text[j] && text[j]!='\n' && j-i<cols) {
-      if (text[j]==' ') brk=j;
-      j++;
-    }
-    if (text[j] && text[j]!='\n' && text[j]!=' ' && brk>i)
-      j=brk;
-    if (lines>=first) {
-      n=j-i;
-      MemCpy(line,text+i,n);
-      line[n]=0;
-      GrPrint(dc,x,y+(lines-first)*RELIC_HELP_LH,"%s",line);
-    }
-    lines++;
-    i=j;
-    if (text[i]==' ' || text[i]=='\n') i++;
-  }
-}
-
 U0 RelicHelpDraw(CTask *task,CDC *dc)
 {
   I64 w=task->pix_width,h=task->pix_height,i,st,y,rows,total;
@@ -1782,10 +1774,9 @@ U0 RelicHelpDraw(CTask *task,CDC *dc)
   dc->color=rc_line;
   GrLine(dc,RELIC_HELP_TX-8,RUI_TOP_PLAIN,RELIC_HELP_TX-8,h-RUI_FOOT_H-8);
   rows=RelicHelpRows(h);
-  total=RelicHelpLines(w);
   dc->color=rc_text;
-  RelicHelpWrap(dc,RELIC_HELP_TX,RUI_TOP_PLAIN+8,RelicHelpCols(w),
-        relic_help_text[relic_help_sel],relic_help_scroll,rows);
+  total=RelicUIWrap(dc,RELIC_HELP_TX,RUI_TOP_PLAIN+8,RelicHelpCols(w),
+        RELIC_HELP_LH,relic_help_text[relic_help_sel],relic_help_scroll,rows);
   RelicUIScroll(dc,w-12,RUI_TOP_PLAIN+4,rows*RELIC_HELP_LH,total,rows,
         relic_help_scroll);
 }

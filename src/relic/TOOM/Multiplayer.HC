@@ -1216,7 +1216,7 @@ U0 ClientPlaySound(U8 *name) {
     //DbgPrint("Cleint sent sound %s\n",name);
     SendMessage(connect,&hdr);
   } else {
-    Spawn(&PlaySoundTask,name,"snd",0,Fs);
+    Spawn(&PlaySoundTask,name,"snd",,doom_task);
   }
 }
 U0 ServerTeleportPlayer(CDoomThing *p,F64 x,F64 y,F64 angle) {

@@ -12,6 +12,8 @@ U0 RelicGamesEnter()
   WinMax;
   winmgr.show_menu = FALSE;
   AutoComplete(OFF);
+  // Keep WIF_FOCUS_TASK_MENU set: clearing it is what makes the WinMgr
+  // draw the "File Edit Insert..." pull-down on row 0.
   Fs->win_inhibit = WIG_TASK_DFT - WIF_SELF_FOCUS - WIF_SELF_BORDER;
   WinFocus;
   Fs->border_src = BDS_CONST;
@@ -34,7 +36,6 @@ U0 RelicGamesTerm()
   RelicGamesEnter;
   RelicTermNew;
   RelicGamesEnter;
-  relic_status_show_keys = FALSE;
 }
 
 U0 RelicGamesAfter()
@@ -57,12 +58,7 @@ U0 RelicGameExe(U8 *code)
   LBts(&Fs->display_flags, DISPLAYf_SHOW);
   WinZBufUpdate;
   WinFocus;
-  try {
-    ExePrint("%s", code);
-  } catch {
-    Fs->catch_except = TRUE;
-  }
-  RelicGamesAfter;
+  ExePrint("%s", code);
 }
 
 U0 RelicGameInline(U8 *path)
@@ -94,11 +90,9 @@ U0 RelicGameDoom()
   RelicDoomBegin;
   try {
     RunTOOM;
-  } catch {
-    Fs->catch_except = TRUE;
-  }
+  } catch
+    RelicDoomEnd;
   RelicDoomEnd;
-  RelicGamesAfter;
 }
 
 U0 RelicGameModels()
@@ -469,8 +463,9 @@ U0 RelicGamesPlay(I64 g)
     RelicGameRun(relic_game_ids[g]);
   } catch {
     Fs->catch_except=TRUE;
-    failed=TRUE;
+    failed=Fs->except_ch!='Break';
   }
+  RelicGamesAfter;
   RelicGamesShow;
   if (failed)
     RelicNotify(relic_game_names[g],"The game stopped because of an error.");

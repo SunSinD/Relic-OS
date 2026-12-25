@@ -1,57 +1,5 @@
-Bool RelicGamesDataPresent(I64 i)
-{
- Bool old = Silent, ok = FALSE;
- switch (i)
- {
-  case 0: ok = FileFind("::/Apps/Quake/id1/PAK0.PAK") || FileFind("::/Apps/Quake/id1/pak0.pak"); break;
-  case 1: ok = FileFind("::/Apps/QuakePlus/id1/PAK0.PAK") || FileFind("::/Apps/QuakePlus/id1/pak0.pak"); break;
-  case 2: ok = FileFind("::/Apps/HL1/valve/halflife.wad"); break;
-  case 3: ok = FileFind("::/Apps/Diablo1/DIABDAT.MPQ"); break;
-  case 4: ok = FileFind("::/Apps/OpenEmpire/Data/graphics.drs"); break;
- }
- Silent(old);
- return ok;
-}
-
-U0 RelicGameDataClose(CDEWidget *wg)
-{
- Bool *done = wg->user_data;
- *done = TRUE;
-}
-
-public U0 RelicGameData(I64 i)
-{
- Bool done = FALSE;
- CDEWidget *close;
- CDEWinCtx *ctx = DEWinInit("Install game data", 544, 216);
- DELabel(ctx, 20, 24, "Game data is required", TRUE);
- DELabel(ctx, 20, 48, "RelicOS includes the engine source.");
- DELabel(ctx, 20, 68, "Copy your game data to the folder below:");
- switch (i)
- {
-  case 0: DELabel(ctx,20,100,"::/Apps/Quake/id1/PAK0.PAK"); break;
-  case 1: DELabel(ctx,20,100,"::/Apps/QuakePlus/id1/PAK0.PAK"); break;
-  case 2: DELabel(ctx,20,100,"::/Apps/HL1/valve/ (retail data)"); break;
-  case 3: DELabel(ctx,20,100,"::/Apps/Diablo1/DIABDAT.MPQ"); break;
-  case 4: DELabel(ctx,20,100,"::/Apps/OpenEmpire/Data/ (AoE II trial)"); break;
- }
- DELabel(ctx,20,128,"Then return to the library and choose Play.");
- close = DEButton(ctx,412,168,104,28,"Close",&RelicGameDataClose);
- close->user_data = &done;
- while (!done && DEWinPoll(ctx)) Sleep(16);
- DEWinExit(ctx);
-}
-
 U0 RelicGamesLaunch(CDEWidget *wg)
 {
- U8 *command;
- if (!RelicGamesDataPresent(wg->user_data))
- {
-  command = MStrPrint("RelicGameData(%d);",wg->user_data);
-  PopUp(command);
-  Free(command);
-  return;
- }
  switch (wg->user_data)
  {
   case 0: PopUp("RelicGameRun(\"::/Apps/Quake\",\"id1/PAK0.PAK\",\"id1/pak0.pak\",\"Quake PAK0.PAK\");"); break;

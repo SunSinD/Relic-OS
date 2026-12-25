@@ -1,0 +1,9 @@
+#ifndef RELIC_TEST_CHECK
+#define RELIC_TEST_CHECK 1
+I64 relic_test_passed, relic_test_failed;
+U0 RelicTestCheck(Bool ok, U8 *name)
+{
+    if (ok) { relic_test_passed++; "PASS %s\n", name; }
+    else { relic_test_failed++; "FAIL %s\n", name; }
+}
+#endif

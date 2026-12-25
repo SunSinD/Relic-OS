@@ -23,7 +23,7 @@ U0 RelicMediaTests()
        MediaVideoDecode(m,m->track[ti].num,&pts) && pts<0.1)
     "PASS seek back to first frame\n";
    else "FAIL seek back to first frame\n";
-  }
+  } else "FAIL find video track\n";
   MediaClose(m);
  } else "FAIL open MP4 fixture\n";
  if (frame) DCDel(frame);

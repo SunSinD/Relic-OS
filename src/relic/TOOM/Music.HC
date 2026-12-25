@@ -277,10 +277,6 @@ U0 PlayMusicTask(CMusicUnit *head) {
 enter:
   CMusicUnit *cur=head;
   while(TRUE) {
-    if(gameExit) {
-      Snd;
-      return;
-    }
     if(cur->freq==-1) {
       Yield;
       goto enter;

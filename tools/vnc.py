@@ -81,11 +81,6 @@ class Vnc:
                         for row in range(h):
                             o = ((y + row) * self.w + x) * 4
                             fb[o:o + w * 4] = data[row * w * 4:(row + 1) * w * 4]
-                    elif enc == -223:
-                        self.w, self.h = w, h
-                        fb = bytearray(w * h * 4)
-                        self.s.sendall(struct.pack(">BBHHHH", 3, 0, 0, 0, w, h))
-                        continue
                     else:
                         raise RuntimeError("unexpected encoding %d" % enc)
                 got = True

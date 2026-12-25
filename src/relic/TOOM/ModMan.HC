@@ -70,6 +70,8 @@ U0 PickWads() {
 if(iwad=FramePtr("USE_IWAD")) {
   if(!FileFind(iwad))
     throw('NoIWAD');
+  if(StrOcc(iwad,'2'))
+    FramePtrAdd("DOOM2",1);
   LoadWad(iwad);
 }  else
   PickWads;

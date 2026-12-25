@@ -84,12 +84,25 @@ U32 *YPLoadImageARGB(U8 *filename, I64 *_w, I64 *_h)
 
 Bool YPImportImage(U8 *filename, Bool resize_doc)
 {
-	I64  w, h, x, y, cw, ch, at;
+	I64  w, h, x, y, cw, ch, at, tw, th;
 	U32 *px = YPLoadImageARGB(filename, &w, &h);
 	U8	 name[YP_NAME_LEN];
 
 	if (!px)
 		return FALSE;
+
+	tw = yp.doc_w;
+	th = yp.doc_h;
+	if (resize_doc)
+	{
+		tw = ClampI64(w, 1, YP_MAX_DIM);
+		th = ClampI64(h, 1, YP_MAX_DIM);
+	}
+	if (!YPDocFits(tw, th, yp.layer_n + 1))
+	{
+		Free(px);
+		return FALSE;
+	}
 
 	YPUndoPushDoc("Import");
 	if (resize_doc)
@@ -239,6 +252,11 @@ Bool YPImportGR32(U8 *filename)
 		return FALSE;
 	}
 
+	if (!YPDocFits(yp.doc_w, yp.doc_h, yp.layer_n + 1))
+	{
+		Free(fb);
+		return FALSE;
+	}
 	YPUndoPushDoc("Load GR32");
 	at = YPLayerAdd("GR32", yp.cur);
 	if (at < 0)

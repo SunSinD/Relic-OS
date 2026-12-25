@@ -179,10 +179,6 @@ U64 MainMenu() {
 againm:;
   TOOMChromeOff;
   static I64 state=0,ep,s;
-  if (FramePtr("RELIC_TOOM_FRESH")) {
-    FramePtrDel("RELIC_TOOM_FRESH");
-    state=0;
-  }
   static CMenuItem *items=CreateMenu(
         "M_NGAME",'NGAME','n',
         "M_LOADG",'LOADG','l',
@@ -236,7 +232,7 @@ againm:;
       if(s&&s!=INVALID_PTR) {
         state=0;
 	if(FramePtr("DOOM2")) {
-        if(l) {FreeLevel(l);l=NULL;}
+        if(l) {TOOMStopTasks;FreeLevel(l);l=NULL;}
         l=LoadWadLevel("MAP01",s-'1'+1);
         screen_melt=FALSE;
 //This will check if we are in a level,otherwise the world is just swapped with l
@@ -253,8 +249,10 @@ againm:;
 	  state=8;
 	  break;
         }
-        if(oldl)
+        if(oldl) {
+	  TOOMStopTasks;
 	  FreeLevel(oldl);
+        }
         screen_melt=FALSE;
 //This will check if we are in a level,otherwise the world is just swapped with l
         PlayLevel;

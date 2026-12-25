@@ -65,6 +65,14 @@ public U0 FontAltToggle()
 
 public U0 FontInit()
 { // a U64[256] of 8x8 glyphs is already in bitmap layout: byte n of the U64 is row n, low bit leftmost
+	I64 i;
+	U8 *src = sys_font_std;
+
+	for (i = 0; i < 256 * 8; i++)
+	{
+		sys_font_std16[i * 2]	  = src[i];
+		sys_font_std16[i * 2 + 1] = src[i];
+	}
 	FontDescribe(&sys_font,		"std", KFONT_WIDTH, KFONT_HEIGHT, sys_font_std);
 	FontDescribe(&sys_font_alt,	"aux", KFONT_WIDTH, KFONT_HEIGHT, sys_font_aux);
 	FontDescribe(&sys_font16,	"std16", 8, 16, sys_font_std16);

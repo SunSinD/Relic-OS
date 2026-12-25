@@ -541,10 +541,8 @@ U0 RelicPCNetPoll()
   CPCNetDescEnt *ent=pcnet.rx_de_buf;
   while (budget-- && PCNetDriverOwns(&ent[pcnet.current_rx_de_index])) {
     index=PCNetPktRx(&pkt,&len);
-    if (index>=0) {
-      NetQuePush(pkt,len);
-      PCNetRxPktRelease(index);
-    }
+    NetQuePush(pkt,len);
+    PCNetRxPktRelease(index);
   }
 }
 

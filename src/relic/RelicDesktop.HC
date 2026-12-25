@@ -28,7 +28,7 @@
 
 // ---- Globals ----
 I64 relic_ox = 0, relic_oy = 0;
-I64 relic_w = 640, relic_h = 472;
+I64 relic_h = 472;
 I64 relic_pending_app = -1;
 
 // Spawned shell task (child of the desktop). NULL when no shell is open.
@@ -54,7 +54,6 @@ extern U8 drv_text_attr[3];
 U8 relic_old_blkdev_text_attr[BDT_TYPES_NUM];
 U8 relic_old_drv_text_attr[3];
 Bool relic_drive_colors_saved = FALSE;
-U8 app_icons[NUM_APPS][8] = {"Files","Edit","Shell","Games","Tasks","Memory","System","Help","Web","Paint","Calc","Date","Prefs","Notes"};
 U8 app_tips[NUM_APPS][16] = {"Files","Editor","Shell","Games","Tasks","Memory","System","Help","Browser","Paint","Calculator","Calendar","Settings","Notes"};
 I64 relic_dock_apps[DOCK_COUNT]={8,0};
 // Start menu order: everyday apps first, system tools last.
@@ -261,7 +260,6 @@ U0 DrawDesktop(CTask *task, CDC *dc)
 
   winmgr.show_menu = FALSE;
 
-  relic_w = w;
   relic_h = h;
   relic_ox = task->pix_left;
   relic_oy = task->pix_top;
@@ -376,9 +374,6 @@ U0 RelicAppStart()
   Fs->draw_it = NULL;
   RelicWinFull;
   AutoComplete(OFF);
-  Fs->border_src = BDS_CONST;
-  Fs->border_attr = BLACK << 4 | DKGRAY;
-  Fs->text_attr = BLACK << 4 | LTGRAY;
   WinFocus;
   RelicTermNew;
   RelicDocDark;
@@ -387,14 +382,6 @@ U0 RelicAppStart()
   LBts(&Fs->display_flags, DISPLAYf_SHOW);
   WinZBufUpdate;
   FlushMsgs;
-}
-
-U0 RelicChildKill()
-{
-  if (relic_child_task && TaskValidate(relic_child_task))
-    Kill(relic_child_task, FALSE);
-  relic_child_task = NULL;
-  relic_shell_done = FALSE;
 }
 
 // TRUE if t is anc or a descendant of anc.
@@ -564,11 +551,25 @@ I64 RelicKeyApp(I64 ch)
 // ---- Shell (independent child task) ----
 U8 relic_shell_history[16][1024];
 I64 relic_shell_history_count=0;
+U0 RelicShellEcho(U8 ch)
+{
+  if (ch=='$$') "$$$$";
+  else "%c",ch;
+}
+
+// The document only updates its line length in DocRecalc: without it a second
+// backspace in the same frame deletes nothing.
+U0 RelicShellErase()
+{
+  "%c",CH_BACKSPACE;
+  DocRecalc(DocPut);
+}
+
 U0 RelicShellRecall(U8 *line,I64 *len,U8 *replacement)
 {
-  while (*len>0) { "%c",CH_BACKSPACE; (*len)--; }
+  while (*len>0) { RelicShellErase; (*len)--; }
   StrCpy(line,replacement); *len=StrLen(line);
-  "%s",line;
+  while (*line) RelicShellEcho(*line++);
 }
 
 U0 RelicShellPrompt()
@@ -654,11 +655,11 @@ U0 RelicShellTaskMain(I64 arg)
     } else if (ch == CH_BACKSPACE) {
       if (len > 0) {
         len--;
-        "%c", CH_BACKSPACE;
+        RelicShellErase;
       }
     } else if (ch >= ' ' && ch < 127 && len < 1023) {
       line[len++] = ch;
-      "%c", ch;
+      RelicShellEcho(ch);
     }
   }
 
@@ -669,7 +670,6 @@ U0 RelicShellTaskMain(I64 arg)
 // Spawn the shell as a child of the desktop and return immediately.
 U0 RelicLaunchShell()
 {
-  RelicChildKill;
   relic_shell_done = FALSE;
   FlushMsgs;
   relic_child_task = Spawn(&RelicShellTaskMain, NULL, "Relic Shell", , Fs);
@@ -679,9 +679,6 @@ U0 RelicLaunchShell()
 U0 RelicShellTick()
 {
   I64 guard = 0;
-
-  if (!relic_child_task)
-    return;
 
   if (relic_shell_done || !TaskValidate(relic_child_task)) {
     // Let the child finish dying: the kernel resets the palette when the
@@ -698,6 +695,7 @@ U0 RelicShellTick()
     RelicDesktopRestore;
     WinToTop(Fs);
     WinFocus;
+    relic_last_input=tS;
     return;
   }
 
@@ -713,19 +711,6 @@ U0 RelicShellTick()
 // Compile games launcher into the SAME heap as the desktop so internal
 // calls never hit UndefinedExtern across ExeFile/CCF_JUST_LOAD boundaries.
 #include "::/Home/RelicOS/GamesLauncher.HC"
-
-U0 RelicWaitKey()
-{
-  I64 ec, ea, eb;
-
-  LBts(&Fs->display_flags, DISPLAYf_SHOW);
-  WinZBufUpdate;
-  do {
-    ec = ScanMsg(&ea, &eb, 1 << MSG_KEY_DOWN);
-    if (!ec)
-      Sleep(15);
-  } while (!ec);
-}
 
 U0 RelicLaunchGames()
 {
@@ -743,7 +728,6 @@ U0 RelicLaunchGames()
 }
 
 #include "::/Home/RelicOS/RelicApps.HC"
-U0 RelicAppFiles() { RelicFilesApp; }
 
 U0 RelicAppTasks()
 {
@@ -764,7 +748,7 @@ U0 RelicAppMemory()
 U0 RelicAppSysInfo()
 {
   "System\n\n";
-  "OS:         RelicOS V0.5.0 (a TempleOS fork)\n";
+  "OS:         RelicOS V0.5.1 (a TempleOS fork)\n";
   "Display:    640 x 480, 16 colours\n\n";
   "CPU Info:\n";
   CPURep;
@@ -774,11 +758,6 @@ U0 RelicAppSysInfo()
   RelicDriveColorsRestore;
   "\nUp/Down or PageUp/PageDown scroll. Esc returns.\n";
   DocTop; View;
-}
-
-U0 RelicAppHelp()
-{
-  RelicHelpApp;
 }
 
 // Returns TRUE when the app ran inline and the desktop must be restored now.
@@ -796,7 +775,7 @@ Bool LaunchApp(I64 idx)
   RelicMenuSet(FALSE);
   RelicAppStart;
   if (idx == 0)
-    RelicAppFiles;
+    RelicFilesApp;
   else if (idx == 1)
     RelicEditorApp;
   else if (idx == 3)
@@ -808,7 +787,7 @@ Bool LaunchApp(I64 idx)
   else if (idx == 6)
     RelicAppSysInfo;
   else if (idx == 7)
-    RelicAppHelp;
+    RelicHelpApp;
   else if (idx == 8) RelicBrowserApp;
   else if (idx == 9) RelicPaintApp;
   else if (idx == 10) RelicCalcApp;

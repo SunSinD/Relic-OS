@@ -5,7 +5,7 @@ U0 help()
  "Cd(\"/Home\");           Change folder\n";
  "Ed(\"Notes.TXT\");       Edit or create a text file\n";
  "Type(\"Notes.TXT\");     Read a text file\n";
- "DirMk(\"Work\");         Create a folder\n";
+ "DirMake(\"Work\");       Create a folder\n";
  "Copy(\"a.TXT\",\"b.TXT\"); Copy a file\n";
  "Move(\"a.TXT\",\"b.TXT\"); Move or rename a file\n";
  "Del(\"a.TXT\");          Delete a file\n";

@@ -1,9 +1,4 @@
-I64 RelicPaintPassed, RelicPaintFailed;
-U0 RelicPaintCheck(Bool ok, U8 *name)
-{
-    if (ok) { RelicPaintPassed++; "PASS %s\n", name; }
-    else { RelicPaintFailed++; "FAIL %s\n", name; }
-}
+#include "::/Home/RelicTestCheck"
 
 #include "::/Apps/yPainter/YPDef"
 #include "::/Apps/yPainter/YPImage"
@@ -19,32 +14,33 @@ U0 RelicPaintTests()
     Bool ok;
     CYPFileLayer *fl;
     DocClear;
-    RelicPaintPassed = RelicPaintFailed = 0;
+    relic_test_passed = relic_test_failed = 0;
     MemSet(&yp, 0, sizeof(CYPGlobals));
     YPDocNew(8, 8);
     yp.layer[0].px[9] = 0xFF123456;
     buf = YPDocSerialize(&n);
     ok = YPDocDeserialize(buf, n);
-    RelicPaintCheck(ok && yp.layer[0].px[9] == 0xFF123456, "layered document round trip");
+    RelicTestCheck(ok && yp.layer[0].px[9] == 0xFF123456, "layered document round trip");
     pixels = yp.layer[0].px;
     ok = YPDocDeserialize(buf, n - 1);
-    RelicPaintCheck(!ok && yp.layer[0].px == pixels && pixels[9] == 0xFF123456, "truncated drawing preserves open document");
+    RelicTestCheck(!ok && yp.layer[0].px == pixels && pixels[9] == 0xFF123456, "truncated drawing preserves open document");
     fl = buf + sizeof(CYPFileHdr);
     fl->data_size = -1;
     ok = YPDocDeserialize(buf, n);
-    RelicPaintCheck(!ok && yp.layer[0].px == pixels, "negative layer length rejected");
+    RelicTestCheck(!ok && yp.layer[0].px == pixels, "negative layer length rejected");
     Free(buf);
     ok = YPSaveYPT("::/Tmp/RelicPaintTest.YPT");
     yp.layer[0].px[9] = 0;
     ok = ok && YPLoadYPT("::/Tmp/RelicPaintTest.YPT");
-    RelicPaintCheck(ok && yp.layer[0].px[9] == 0xFF123456, "drawing saved and reopened from disk");
+    RelicTestCheck(ok && yp.layer[0].px[9] == 0xFF123456, "drawing saved and reopened from disk");
+    RelicTestCheck(YPDocFits(4000, 3000, 2) && YPDocFits(4096, 4096, 3) && !YPDocFits(4096, 4096, 4), "drawing memory limit");
     ok = YPExportTGA("::/Tmp/RelicPaintTest.TGA");
     read_back = FileRead("::/Tmp/RelicPaintTest.TGA", &read_n);
-    RelicPaintCheck(ok && read_back && read_n == 274, "TGA export written");
+    RelicTestCheck(ok && read_back && read_n == 274, "TGA export written");
     Free(read_back);
     YPLayerFreeAll;
     Free(yp.comp); Free(yp.grp); Free(yp.snap); Free(yp.acc); Free(yp.sel); Free(yp.flt);
-    "RESULT %d passed, %d failed\n", RelicPaintPassed, RelicPaintFailed;
+    "RESULT %d passed, %d failed\n", relic_test_passed, relic_test_failed;
     buf = DocSave(DocPut, &n);
     FileWrite("::/Tmp/RelicPaintTests.DD", buf, n);
     Free(buf);

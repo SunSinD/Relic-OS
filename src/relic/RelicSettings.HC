@@ -31,11 +31,10 @@ U0 RelicSettingsLoad()
   StrPrint(path,"%s/Settings.BIN",relic_data_dir);
   if (FileFind(path)) data=FileRead(path,&size);
   if (data) {
-    if ((size == sizeof(CRelicSettings) || size == 48) &&
+    if (size == sizeof(CRelicSettings) &&
         data(CRelicSettings *)->magic == RELIC_CFG_MAGIC &&
-        (data(CRelicSettings *)->version == 1 || data(CRelicSettings *)->version == 2)) {
+        data(CRelicSettings *)->version == 2) {
       MemCpy(&relic_cfg, data, size);
-      relic_cfg.version=2;
       relic_cfg.animations=!!relic_cfg.animations;
       relic_cfg.wallpaper = !!relic_cfg.wallpaper;
       relic_cfg.stats = !!relic_cfg.stats;

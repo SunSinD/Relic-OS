@@ -27,9 +27,4 @@ fb.setupNameTable({'familyName':'RelicOS TempleOS','styleName':'Regular','unique
 fb.setupPost();fb.setupMaxp();fb.font['head'].created=fb.font['head'].modified=2082844800
 for filename in ['UISANS.TTF','UIMONO.TTF']:
  fb.save(ROOT/'src/platform/System/Gr'/filename)
-rows=['//Original TempleOS glyphs, each row doubled for the 8x16 option.', 'public U8 sys_font_std16[256 * 16] = {']
-for bits in values:
- rows.append('\t'+','.join(f'0x{bits>>(row*8)&255:02X}' for row in range(8) for repeat in range(2))+',')
-rows.append('};')
-(ROOT/'src/platform/Kernel/FontStd16.ZC').write_bytes(('\r\n'.join(rows)+'\r\n').encode())
 print('Generated original bitmap outlines: 256 glyphs')

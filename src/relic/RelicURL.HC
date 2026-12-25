@@ -1,10 +1,25 @@
 // Resolve bounded HTTP or file references; servers/FS resolve dot segments.
 Bool RelicURLResolve(U8 *base,U8 *ref,U8 *out,I64 cap)
 {
-  U8 clean[512],result[1024],*p,*last;
+  U8 clean[512],result[1024],*p,*last,*q;
   I64 start;
+  Bool scheme=FALSE;
   if (StrLen(base)>=sizeof(clean) || StrLen(ref)>=512) return FALSE;
-  if (StrMatch(":",ref)) {
+  p=StrFirstOcc(ref,":/?#");
+  if (p && *p==':' && ((ref[0]>='a' && ref[0]<='z') ||
+        (ref[0]>='A' && ref[0]<='Z'))) {
+    scheme=TRUE;
+    for (q=ref+1;q<p;q++)
+      if (!((*q>='a' && *q<='z') || (*q>='A' && *q<='Z') ||
+            (*q>='0' && *q<='9') || *q=='+' || *q=='-' || *q=='.'))
+        scheme=FALSE;
+  }
+  if (!StrNCmp(base,"file:",5) && (ref[0]==':' ||
+        (StrLen(ref)>=3 && ref[1]==':' && ref[2]=='/'))) {
+    if (StrLen(ref)+5>=cap) return FALSE;
+    StrPrint(out,"file:%s",ref); return TRUE;
+  }
+  if (scheme) {
     if (StrLen(ref)>=cap) return FALSE;
     StrCpy(out,ref); return TRUE;
   }

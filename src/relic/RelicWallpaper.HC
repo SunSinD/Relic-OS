@@ -1,5 +1,5 @@
 // RelicWallpaper.HC
-// Loads wallpaper.raw from boot drive and displays it via GrBlot
+// Loads wallpaper.raw from boot drive; DrawDesktop displays it
 
 CDC *relic_wp_dc = NULL;
 
@@ -29,10 +29,4 @@ U0 RelicWallpaperLoad()
       relic_wp_dc->body[i] = LTGREEN;
 
   Free(data);
-}
-
-U0 RelicWallpaperDraw(CDC *dc)
-{
-  if (relic_wp_dc)
-    GrBlot(dc, 0, 0, relic_wp_dc);
 }

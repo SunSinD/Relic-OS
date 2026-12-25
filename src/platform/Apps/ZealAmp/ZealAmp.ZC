@@ -8,11 +8,10 @@
 
 #define ZA_IMG_MAIN		zamp.images[0]
 #define ZA_IMG_CBUTTONS	zamp.images[1]
-#define ZA_IMG_TEXT		zamp.images[2]
-#define ZA_IMG_NUMBERS	zamp.images[3]
-#define ZA_IMG_PLAYPAUS	zamp.images[4]
-#define ZA_IMG_MONOSTER	zamp.images[5]
-#define ZA_IMG_POSBAR	zamp.images[6]
+#define ZA_IMG_NUMBERS	zamp.images[2]
+#define ZA_IMG_PLAYPAUS	zamp.images[3]
+#define ZA_IMG_MONOSTER	zamp.images[4]
+#define ZA_IMG_POSBAR	zamp.images[5]
 
 #define ZA_BTN_NULL		0
 #define ZA_BTN_PREV		1
@@ -884,19 +883,18 @@ public U0 ZealAmp()
 	DocCursor(OFF);
 	DocClear;
 
-	zamp.images = CAlloc(sizeof(CDC *) * 8);
+	zamp.images = CAlloc(sizeof(CDC *) * 6);
 	ZA_IMG_MAIN		= PNGRead("::/Apps/ZealAmp/Images/MAIN.PNG");
 	ZA_IMG_CBUTTONS	= PNGRead("::/Apps/ZealAmp/Images/CBUTTONS.PNG");
-	ZA_IMG_TEXT		= PNGRead("::/Apps/ZealAmp/Images/TEXT.PNG");
 	ZA_IMG_NUMBERS	= PNGRead("::/Apps/ZealAmp/Images/NUMBERS.PNG");
 	ZA_IMG_PLAYPAUS	= PNGRead("::/Apps/ZealAmp/Images/PLAYPAUS.PNG");
 	ZA_IMG_MONOSTER	= PNGRead("::/Apps/ZealAmp/Images/MONOSTER.PNG");
 	ZA_IMG_POSBAR	= PNGRead("::/Apps/ZealAmp/Images/POSBAR.PNG");
-	if (!ZA_IMG_MAIN || !ZA_IMG_CBUTTONS || !ZA_IMG_TEXT ||
+	if (!ZA_IMG_MAIN || !ZA_IMG_CBUTTONS ||
 		!ZA_IMG_NUMBERS || !ZA_IMG_PLAYPAUS || !ZA_IMG_MONOSTER || !ZA_IMG_POSBAR)
 	{
 		"ZealAmp: skin PNGs not found under ::/Apps/ZealAmp/Images/.\n";
-		for (a1 = 0; a1 < 7; a1++)
+		for (a1 = 0; a1 < 6; a1++)
 			if (zamp.images[a1]) DCDel(zamp.images[a1]);
 		Free(zamp.images);
 		DocCursor(ON);
@@ -948,7 +946,7 @@ public U0 ZealAmp()
 		Kill(zamp.feed_task);
 	ZAMediaFree;
 	FifoI64Flush(audio.output[zamp.stream_id].data);
-	for (a1 = 0; a1 < 7; a1++)
+	for (a1 = 0; a1 < 6; a1++)
 		if (zamp.images[a1])
 			DCDel(zamp.images[a1]);
 	Free(zamp.images);

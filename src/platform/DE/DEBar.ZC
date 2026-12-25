@@ -405,6 +405,24 @@ U0 DENetUpTask()
 	de.net_task = NULL;
 }
 
+Bool DENetEnsure()
+{
+	if (!de.net_up && !TaskValidate(de.net_task))
+	{
+		de.net_task = Fs;
+		DENetUpTask;
+	}
+	while (TaskValidate(de.net_task))
+		Sleep(50);
+	if (!de.net_up)
+	{
+		PopUpOk("Browser startup failed. See the system log (Alt+F12).");
+		return FALSE;
+	}
+
+	return TRUE;
+}
+
 U0 RelicBarFiles(U8 *ignored=NULL)
 {
  no_warn ignored;
@@ -414,14 +432,7 @@ U0 RelicBarFiles(U8 *ignored=NULL)
 U0 RelicBarBrowser(U8 *ignored=NULL)
 {
  no_warn ignored;
- if (!de.net_up && !TaskValidate(de.net_task))
- {
-  de.net_task=Fs;
-  DENetUpTask;
- }
- while (TaskValidate(de.net_task)) Sleep(50);
- if (de.net_up) PopUp("ZincV3;");
- else PopUpOk("Browser startup failed. See the system log.");
+ if (DENetEnsure) PopUp("ZincV3;");
 }
 
 U0 DEBarClick(CCtrl *c, I64 x, I64 y, Bool down)
